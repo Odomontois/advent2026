@@ -3,11 +3,14 @@ module Check
 import @core/Debug
 import @core/List
 import @core/Int
+import @core/String
 import @basic/Console
+import @core/Nat
+import Input
 
 def Ints: List<Int> = *(1, 3, 4, 5) 
 
-def Main: ! = do {
+def Main: ! = chan exit {
   let console = Console.Open
   console.prompt("Enter your name\n")[name]
   name.case{
@@ -15,5 +18,11 @@ def Main: ! = do {
     .ok name => { console.print(`Hello, ${name}`) },
   }
   console.print(`Hello again`)
-  console.close
-} in !
+
+  catch err: String => { console.print(err); exit <> ! }
+  let try inputs = Input.Read(0)
+  let indices = Nat.Range(0, List.Length(inputs))
+  let numerated = List.Zip(inputs, indices)
+  List.ForEach(console, numerated, box [console, (x) i] console.print(`#{i}: ${x}`))
+  exit <> !
+} 
