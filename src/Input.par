@@ -1,0 +1,14 @@
+module Input
+
+import @core/List
+import @core/Nat
+import @core/String
+import @core/Try
+import @basic/Os
+
+dec Read: [Nat] Try<!, List<String>>
+
+def Read = [num] do {
+  // let file = Os.ReadFile
+} in .ok *()
+
