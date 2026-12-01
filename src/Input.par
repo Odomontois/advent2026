@@ -18,6 +18,7 @@ export {
       .full!
       .sample!
   }
+  dec ForInputStream: [Nat] Stream<Os.Error, List<String>>
 }
 
 def Lines = [bytes] 
@@ -56,3 +57,20 @@ def ForInput = [n, f] do {
       },
   .end! => !
 }
+
+
+def FromLst: [type e: drop, <a: drop> List<a>] Stream<e, a> = [type e: drop, <a: drop> lst] Stream.FromList(lst)
+
+def Singleton: [<e, a: drop> a] Stream<e, a> = [<e, a: drop> a] Stream.FromList(*(a))
+
+def FromTry: [<e: drop, a: drop> Try<e, a>] Stream<e, a> = [<e: drop, a: drop> t] case {
+  .close* => !,
+  .next => t.case{
+    .err e => .end .err e,
+    .ok a => .item (a) Stream.FromList(.end!)
+  },
+}
+
+def ForInputStream =
+  [n]  FromLst(type Os.Error, *(.sample!, .full!)) -> Stream.FlatMap(box [input] FromTry(Read(n, input)))
+
