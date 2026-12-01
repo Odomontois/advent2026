@@ -19,12 +19,8 @@ export {
   }
 }
 
-def Lines = [bytes] do {
-    let str = String.FromBytes(bytes) 
-    let parser = String.Parse(str) 
-    let linestream = String.Lines(parser) 
-    let lines = Stream.ToList(linestream) 
-  } in Try.Ok(lines)
+def Lines = [bytes] 
+    bytes -> String.FromBytes -> String.Parse -> String.Lines -> Stream.ToList -> Try.Ok
 
 def Read = [num, inp] 
   let postfix = inp.case{
