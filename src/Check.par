@@ -6,21 +6,22 @@ import @core/Int
 import @core/String
 import @basic/Console
 import @core/Nat
+import @core/Bool
 import Input
 
 def Ints: List<Int> = *(1, 3, 4, 5) 
 
 def Main: ! = chan exit {
   let console = Console.Open
-  console.prompt("Enter your name\n")[name]
-  name.case{
-    .err => {},
-    .ok name => { console.print(`Hello, ${name}`) },
-  }
+  // console.prompt("Enter your name\n")[name]
+  // name.case{
+  //   .err => {},
+  //   .ok name => { console.print(`Hello, ${name}`) },
+  // }
   console.print(`Hello again`)
 
   catch err: String => { console.print(err); exit <> ! }
-  let try inputs = Input.Read(0)
+  let try inputs = Input.Read(0, .full!)
   let indices = Nat.Range(0, List.Length(inputs))
   let numerated = List.Zip(inputs, indices)
   List.ForEach(console, numerated, box [console, (x) i] console.print(`#{i}: ${x}`))

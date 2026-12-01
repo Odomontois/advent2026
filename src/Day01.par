@@ -1,0 +1,25 @@
+module Day01
+
+import Input
+import @core/Debug
+import @core/Try
+import @core/String
+import @core/List
+import @core/Nat
+import @core/Option
+
+
+
+def Run: ! = chan exit {
+  catch ex: String => {Debug.Log(ex); exit !}
+  let try inp = Input.Read(1, .full!)
+  let inp = List.FlatMap(inp, box [x] Option.ToList(Nat.FromString(x)))
+  let counts = List.Map(List.Dedup(inp), box [x] (x, List.Count(inp, box [y] x == y))!)
+  let counts = List.SortDescBy(counts, box [(_, count)!] count)
+  let topThree = List.Take(counts, 3)
+  let product  = [lst: List<(Nat, Nat)!>] List.ForEach(1, lst, box [p, (x, _)!] p * x)
+  let topThree = product(topThree)
+  Debug.Log(`#{topThree}`)
+
+  exit!
+} 

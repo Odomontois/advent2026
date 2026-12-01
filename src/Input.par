@@ -6,11 +6,17 @@ import @core/String
 import @core/Try
 import @core/Bytes
 import @core/Stream
+import @core/Bool
 import @basic/Os
 
 export {
-  dec Read: [Nat] Try<Os.Error, List<String>>
+  dec Read: [Nat, Input] Try<Os.Error, List<String>>
   dec Lines: [Bytes] List<String>
+  dec ForInput: [box [List<String>]!] Try<Os.Error, !>
+  type Input = either {
+      .full!
+      .sample!
+  }
 }
 
 def Lines = [bytes] do {
@@ -20,8 +26,18 @@ def Lines = [bytes] do {
     let lines = Stream.ToList(linestream) 
   } in Try.Ok(lines)
 
-def Read = [num] 
-  let contents = Os.ReadFile(Os.Path(`input/input#{num}.txt`))
+def Read = [num, inp] 
+  let postfix = inp.case{
+    .full! => "",
+    .sample! => "-sample",
+  }
+  in let num_prefix = if { num < 10 => "0",  else => "" }
+  in let contents = Os.ReadFile(Os.Path(`input/input${num_prefix}#{num}${postfix}.txt`))
   in Try.Map(contents, box Lines)
+
+def ForInput = [f] chan exit {
+  exit <> .ok !
+}
+
 
 
