@@ -8,11 +8,12 @@ import @core/Bytes
 import @core/Stream
 import @core/Bool
 import @basic/Os
+import @basic/Console
 
 export {
   dec Read: [Nat, Input] Try<Os.Error, List<String>>
   dec Lines: [Bytes] List<String>
-  dec ForInput: [box [List<String>]!] Try<Os.Error, !>
+  dec ForInput: [Nat, box [Console, List<String>, Input] Console] Try<Os.Error, !>
   type Input = either {
       .full!
       .sample!
@@ -31,8 +32,17 @@ def Read = [num, inp]
   in let contents = Os.ReadFile(Os.Path(`input/input${num_prefix}#{num}${postfix}.txt`))
   in Try.Map(contents, box Lines)
 
-def ForInput = [f] chan exit {
-  exit <> .ok !
+def ForInput = [n, f] chan exit {
+  let console = box Console.Open
+  catch e: Os.Error => { console.print(e); exit.err <> e }
+  console.print("sample:\n")
+
+  let try input = Read(n, .sample!)
+  console -> f(input, .sample!)
+  console.print("full:\n")
+  let try input = Read(n, .full!)
+  console -> f(input, .full!)
+  exit.ok!
 }
 
 

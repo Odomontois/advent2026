@@ -9,6 +9,7 @@ import @core/Nat
 import @core/Option
 import @core/Map
 import @core/Time
+import @basic/Console
 
 
 def Counts: [<a: data> List<a>] List<(a) Nat> = [<a: data> lst] 
@@ -22,15 +23,16 @@ def Counts: [<a: data> List<a>] List<(a) Nat> = [<a: data> lst]
   }
   
 def Run: ! = chan exit {
-  catch ex: String => {Debug.Log(ex); exit !}
+  catch ex: String => {console.print(ex); exit !}
+  let console = Console.Open
   let try inp = Input.Read(1, .sample!)
-  let inp = List.FlatMap(inp, box [x] Option.ToList(Nat.FromString(x)))
+  let inp = List.FilterMap(inp, box Nat.FromString)
   let counts = Counts(inp)
   let counts = List.SortDescBy(counts, box [(_) count] count)
   let topThree = List.Take(counts, 3)
-  let botThree = List.Take(List.Reverse(counts), 3)
+  let botThree = counts -> List.Reverse -> List.Take(3)
   let product  = box [lst: List<(Nat) Nat>] List.ForEach(1, lst, box [p, (x) _] p * x)
-  Debug.Log(`#{topThree}\n product: #{product(topThree)}\n #{botThree}\n product: #{product(botThree)}`)
+  console.print(`#{topThree}\n product: #{product(topThree)}\n #{botThree}\n product: #{product(botThree)}`)
 
   exit!
 } 
