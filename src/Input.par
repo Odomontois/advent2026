@@ -28,7 +28,7 @@ def Lines = [bytes] do {
 
 def Read = [num, inp] 
   let postfix = inp.case{
-    .full! => "",
+    .full! => "-full",
     .sample! => "-sample",
   }
   in let num_prefix = if { num < 10 => "0",  else => "" }

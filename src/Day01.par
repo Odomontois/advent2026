@@ -7,18 +7,27 @@ import @core/String
 import @core/List
 import @core/Nat
 import @core/Option
+import @core/Map
+import @core/Time
 
 
-
+def Counts: [<a: data> List<a>] List<(a) Nat> = [<a: data> lst] 
+  List.ForEach(
+    Map.New(type a, type Nat), lst, 
+    box [map, x] 
+      let (cnt) e = map.entry(x)
+      in e.put(cnt.case{.none! => 0, .some x => x + 1})
+  ).list
+  
 def Run: ! = chan exit {
   catch ex: String => {Debug.Log(ex); exit !}
   let try inp = Input.Read(1, .full!)
   let inp = List.FlatMap(inp, box [x] Option.ToList(Nat.FromString(x)))
-  let counts = List.Map(List.Dedup(inp), box [x] (x, List.Count(inp, box [y] x == y))!)
-  let counts = List.SortDescBy(counts, box [(_, count)!] count)
+  let counts = Counts(inp)
+  let counts = List.SortDescBy(counts, box [(_) count] count)
   let topThree = List.Take(counts, 3)
   let botThree = List.Take(List.Reverse(counts), 3)
-  let product  = box [lst: List<(Nat, Nat)!>] List.ForEach(1, lst, box [p, (x, _)!] p * x)
+  let product  = box [lst: List<(Nat) Nat>] List.ForEach(1, lst, box [p, (x) _] p * x)
   Debug.Log(`#{product(topThree)} #{product(botThree)}`)
 
   exit!
