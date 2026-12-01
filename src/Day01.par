@@ -17,9 +17,9 @@ def Run: ! = chan exit {
   let counts = List.Map(List.Dedup(inp), box [x] (x, List.Count(inp, box [y] x == y))!)
   let counts = List.SortDescBy(counts, box [(_, count)!] count)
   let topThree = List.Take(counts, 3)
-  let product  = [lst: List<(Nat, Nat)!>] List.ForEach(1, lst, box [p, (x, _)!] p * x)
-  let topThree = product(topThree)
-  Debug.Log(`#{topThree}`)
+  let botThree = List.Take(List.Reverse(counts), 3)
+  let product  = box [lst: List<(Nat, Nat)!>] List.ForEach(1, lst, box [p, (x, _)!] p * x)
+  Debug.Log(`#{product(topThree)} #{product(botThree)}`)
 
   exit!
 } 
