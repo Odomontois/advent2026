@@ -12,23 +12,25 @@ import @core/Time
 
 
 def Counts: [<a: data> List<a>] List<(a) Nat> = [<a: data> lst] 
-  List.ForEach(
-    Map.New(type a, type Nat), lst, 
-    box [map, x] 
-      let (cnt) e = map.entry(x)
-      in e.put(cnt.case{.none! => 0, .some x => x + 1})
-  ).list
+  let map = Map.New(type a, type Nat)
+  in lst.begin.case {
+      .end! => map.list,
+      .item (v) lst => do {
+        let (cnt) e = map.entry(v)
+        let map = e.put(cnt.case{.none! => 0, .some x => x + 1})
+      } in lst.loop
+  }
   
 def Run: ! = chan exit {
   catch ex: String => {Debug.Log(ex); exit !}
-  let try inp = Input.Read(1, .full!)
+  let try inp = Input.Read(1, .sample!)
   let inp = List.FlatMap(inp, box [x] Option.ToList(Nat.FromString(x)))
   let counts = Counts(inp)
   let counts = List.SortDescBy(counts, box [(_) count] count)
   let topThree = List.Take(counts, 3)
   let botThree = List.Take(List.Reverse(counts), 3)
   let product  = box [lst: List<(Nat) Nat>] List.ForEach(1, lst, box [p, (x) _] p * x)
-  Debug.Log(`#{product(topThree)} #{product(botThree)}`)
+  Debug.Log(`#{topThree}\n product: #{product(topThree)}\n #{botThree}\n product: #{product(botThree)}`)
 
   exit!
 } 
