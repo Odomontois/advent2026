@@ -1,5 +1,12 @@
 module Main
 
 import @core/Debug
+import @core/Stream
+import @core/Nat
 
-def Main : ! = Debug.Log("Hello, World!")
+
+
+def Main : ! = do {
+  Debug.Log("Hello, World!")
+  Nat.Range(1, 10)
+} in !

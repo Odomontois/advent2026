@@ -17,8 +17,7 @@ def Counts: [<a: data> List<a>] List<(a) Nat> = [<a: data> lst]
   in lst.begin.case {
       .end! => map.list,
       .item (v) lst => do {
-        let (cnt) e = map.entry(v)
-        let map = e.put(cnt.case{.none! => 0, .some x => x + 1})
+        map.entry(v)[cnt].put(cnt.case{.none! => 0, .some x => x + 1})
       } in lst.loop
   }
   
