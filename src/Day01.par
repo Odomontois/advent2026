@@ -22,17 +22,14 @@ def Counts: [<a: data> List<a>] List<(a) Nat> = [<a: data> lst]
       } in lst.loop
   }
   
-def Run: ! = chan exit {
-  catch ex: String => {console.print(ex); exit !}
-  let console = Console.Open
-  let try inp = Input.Read(1, .sample!)
-  let inp = List.FilterMap(inp, box Nat.FromString)
-  let counts = Counts(inp)
-  let counts = List.SortDescBy(counts, box [(_) count] count)
-  let topThree = List.Take(counts, 3)
-  let botThree = counts -> List.Reverse -> List.Take(3)
-  let product  = box [lst: List<(Nat) Nat>] List.ForEach(1, lst, box [p, (x) _] p * x)
-  console.print(`#{topThree}\n product: #{product(topThree)}\n #{botThree}\n product: #{product(botThree)}`)
-
-  exit!
-} 
+def Run: ! = do {
+  Input.ForInput(1, box[console, lines, _] do {
+    let inp = List.FilterMap(lines, box Nat.FromString)
+    let counts = Counts(inp)
+    let counts = List.SortDescBy(counts, box [(_) count] count)
+    let topThree = List.Take(counts, 3)
+    let botThree = counts -> List.Reverse -> List.Take(3)
+    let product  = box [lst: List<(Nat) Nat>] List.ForEach(1, lst, box [p, (x) _] p * x)
+    console.print(`#{topThree}\n product: #{product(topThree)}\n #{botThree}\n product: #{product(botThree)}`)
+  } in !)
+} in !

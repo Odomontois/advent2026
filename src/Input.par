@@ -13,7 +13,7 @@ import @basic/Console
 export {
   dec Read: [Nat, Input] Try<Os.Error, List<String>>
   dec Lines: [Bytes] List<String>
-  dec ForInput: [Nat, box [Console, List<String>, Input] Console] Try<Os.Error, !>
+  dec ForInput: [Nat, box [Console, List<String>, Input]!] !
   type Input = either {
       .full!
       .sample!
@@ -37,24 +37,20 @@ type Run = iterative choice {
   .end* => !
 }
 
-def ForInput = [n, f] chan exit {
-  catch e: Os.Error => { exit.err <> e }
-
-  let run: Run =
-    let console = Console.Open in begin case {
-    .run => [input] Read(n, input).case {
-      .err e => do { console.print(e)} in .err e,
-      .ok lines =>  do {
-        console.print(`#{input}\n`)
-        console -> f(lines, input)
-      } in .ok loop
-    }
-    .end* => !
-  }
-
-  run.run(.sample!).try.run(.full!).try
-  exit.ok!
+def Name = [input: Input] input.case {
+  .full! => "Full",
+  .sample! => "Sample",
 }
 
-
-
+def ForInput = [n, f] do {
+   let console = box Console.Open 
+   let start: Try<Os.Error, !> = .ok!
+} in let _ = List.ForEach(start,  *(.sample!, .full!), box [res, input] 
+   Try.FlatMap(res, box [_] Read(n, input)).case {
+      .err e => do { console.print(e)} in .err e,
+      .ok lines =>  do {
+        console.print(`${Name(input)}\n`)
+        console -> f(lines, input)
+      } in .ok!
+    }
+  ) in !
