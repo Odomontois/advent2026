@@ -32,16 +32,27 @@ def Read = [num, inp]
   in let contents = Os.ReadFile(Os.Path(`input/input${num_prefix}#{num}${postfix}.txt`))
   in Try.Map(contents, box Lines)
 
-def ForInput = [n, f] chan exit {
-  let console = box Console.Open
-  catch e: Os.Error => { console.print(e); exit.err <> e }
-  console.print("sample:\n")
+type Run = iterative choice {
+  .run => [Input] Try<Os.Error, self>
+  .end* => !
+}
 
-  let try input = Read(n, .sample!)
-  console -> f(input, .sample!)
-  console.print("full:\n")
-  let try input = Read(n, .full!)
-  console -> f(input, .full!)
+def ForInput = [n, f] chan exit {
+  catch e: Os.Error => { exit.err <> e }
+
+  let run: Run =
+    let console = Console.Open in begin case {
+    .run => [input] Read(n, input).case {
+      .err e => do { console.print(e)} in .err e,
+      .ok lines =>  do {
+        console.print(`#{input}\n`)
+        console -> f(lines, input)
+      } in .ok loop
+    }
+    .end* => !
+  }
+
+  run.run(.sample!).try.run(.full!).try
   exit.ok!
 }
 
