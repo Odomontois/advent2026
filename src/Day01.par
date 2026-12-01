@@ -22,7 +22,7 @@ def Counts: [<a: data> List<a>] List<(a) Nat> = [<a: data> lst]
       } in lst.loop
   }
   
-def Run: ! = do {
+def Run: ! =
   Input.ForInput(1, box[console, lines, _] do {
     let inp = List.FilterMap(lines, box Nat.FromString)
     let counts = Counts(inp)
@@ -31,5 +31,4 @@ def Run: ! = do {
     let botThree = counts -> List.Reverse -> List.Take(3)
     let product  = box [lst: List<(Nat) Nat>] List.ForEach(1, lst, box [p, (x) _] p * x)
     console.print(`#{topThree}\n product: #{product(topThree)}\n #{botThree}\n product: #{product(botThree)}`)
-  } in !)
-} in !
+  } in console)

@@ -13,7 +13,7 @@ import @basic/Console
 export {
   dec Read: [Nat, Input] Try<Os.Error, List<String>>
   dec Lines: [Bytes] List<String>
-  dec ForInput: [Nat, box [Console, List<String>, Input]!] !
+  dec ForInput: [Nat, box [Console, List<String>, Input] Console] !
   type Input = either {
       .full!
       .sample!
@@ -43,14 +43,16 @@ def Name = [input: Input] input.case {
 }
 
 def ForInput = [n, f] do {
-   let console = box Console.Open 
-   let start: Try<Os.Error, !> = .ok!
-} in let _ = List.ForEach(start,  *(.sample!, .full!), box [res, input] 
-   Try.FlatMap(res, box [_] Read(n, input)).case {
-      .err e => do { console.print(e)} in .err e,
-      .ok lines =>  do {
-        console.print(`${Name(input)}\n`)
-        console -> f(lines, input)
-      } in .ok!
-    }
-  ) in !
+   let console = Console.Open 
+   let vals: List<Input> = *(.sample!, .full!) 
+} in vals.begin.case {
+  .item (input) rest => 
+    Read(n, input).case {
+        .err e => do { console.print(e) } in !,
+        .ok lines =>  do {
+          console.print(`${Name(input)}\n`)
+          console -> f(lines, input)
+        } in rest.loop
+      },
+  .end! => !
+}
