@@ -17,28 +17,30 @@ def ColorMap = Colors -> String.Chars -> List.Enumerate -> List.Map (box [(i) x]
 def Translate = [program: String] 
   program -> String.Chars ->  List.Map(box [c] ColorMap.get(c) -> Options.OrElse(0))
 
-def Counts: [List<Nat>] List<(Nat) Nat> = [program]
+def Counts: [List<Nat>] Map<Nat, Nat> = [program]
   let m = Map.New(type Nat, type Nat)
   in program.begin.case{
-    .end! => m.list,
+    .end! => m,
     .item (x) rest => do { 
       m.entry(x)[cur].put(Options.OrElse(cur, 0) + 1) 
     } in rest.loop
   }
 // 12 + 4 + 6 + 4 + 6
-type Step = (Nat, Nat) List<(Nat) Nat>
-def OptimizeStep: [Step] Step = [(sum, pos) lst] 
-  let (best) cnt = List.MaxBy(lst, box[(next) _] Dist(pos, next)) -> Options.OrElse((0) 0 )
-  in let lst = List.Filter(lst, box [(k) _] k != best)
-  in let switch = Dist(pos, best)
-  in let rest = 6 * Nat.Max(0, cnt - 1)
-  in (sum + switch + rest, best) lst
+type Step = (Nat, Nat) Map<Nat, Nat>
+def OptimizeStep: [Step] Step = [(sum, pos) lst] do {
+    lst.keys[keys]
+    let best = List.MaxBy(keys, box[next] Dist(pos, next)) -> Options.OrElse(0)
+    lst.entry(best)[cnt].delete
+    let switch = Dist(pos, best)
+    let rest = 6 * Nat.Max(0, Options.OrElse(cnt, 0) - 1)
+  } in (sum + switch + rest, best) lst
 
 def Optimize = [program: List<Nat>] do {
     let counts = Counts(program)
+    counts.size[distinct]
     let sum = 0
     let pos = 0
-    let res: Nat =  Nat.Repeat(List.Length(counts)).begin.case{
+    let res: Nat =  Nat.Repeat(distinct).begin.case{
       .end ! => sum,
       .step next => let (sum, pos) counts = OptimizeStep((sum, pos) counts) in next.loop
   }
