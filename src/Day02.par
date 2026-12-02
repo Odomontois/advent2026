@@ -17,17 +17,13 @@ def ColorMap = Colors -> String.Chars -> List.Enumerate -> List.Map (box [(i) x]
 def Translate = [program: String] 
   program -> String.Chars ->  List.Map(box [c] ColorMap.get(c) -> Options.OrElse(0))
 
-def Counts: [List<Nat>] Map<Nat, Nat> = [program]
-  let m = Map.New(type Nat, type Nat)
-  in program.begin.case{
-    .end! => m,
-    .item (x) rest => do { 
+def Counts: [List<Nat>] List<(Nat) Nat> = [program]
+  List.ForEach(Map.New(type Nat, type Nat), program, box [m, x] do{
       m.entry(x)[cur].put(Options.OrElse(cur, 0) + 1) 
-    } in rest.loop
-  }
+    } in m).list
 
 def Optimize = [program: List<Nat>] do {
-    let counts: List<(Nat) Nat> = Counts(program).list
+    let counts = Counts(program)
     let counts = counts.case {
       .end! => .end!,
       .item ((k) cnt) rest => if {k == 0 => {.item((k) cnt) List.Reverse(rest) }, else => List.Reverse(counts)}
@@ -44,9 +40,6 @@ def Calc = [program : List<Nat>] List.ForEach((0) 0, program , box [(sum) prev, 
 def Run: ! = Input.ForInput(2)(box [console, lines, _] 
   List.ForEach(console, lines, box [console] [line] do {
     let program = Translate(line)
-    console.print(line)
-    console.print(String.Join(List.Map(program, box [x] `#{x}`), ":"))
-    console.print(`basic: #{Calc(program)}`)
-    console.print(`optimized #{Optimize(program)}`)
-    console.print("\n")
+    let code = String.Join(List.Map(program, box [x] `#{x}`), ":")
+    console.print(`${line}\n${code}\nbasic: #{Calc(program)}\noptimized #{Optimize(program)}\n`)
   } in console)) 
