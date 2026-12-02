@@ -1,0 +1,7 @@
+module Pairs
+
+export {
+  dec First: [<a, b: drop> (a) b] a
+}
+
+def First = [<a, b: drop> (a) b] a

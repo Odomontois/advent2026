@@ -1,0 +1,30 @@
+module Day02
+
+import Input
+import @core/String
+import @core/List
+import @core/Nat
+import @core/BoxMap
+import @core/Debug
+import Pairs
+
+
+def Colors = "roygbv"
+def ColorMap = Colors -> String.Chars -> List.Enumerate -> List.Map (box [(i) x] (x) i) -> BoxMap.FromList
+
+def Translate = [program: String] 
+  program -> String.Chars ->  List.Map(box [c] ColorMap.get(c).case{.some x => x, .none! => 0})
+
+def Calc = [program : List<Nat>] List.ForEach((0) 0, program , box [(sum) prev, x] 
+    let jump = Nat.Mod(Nat.Max(0, 6 + x - prev), 6)
+    in let jump = if {jump == 0 => 6, else => jump}
+    in (sum + jump) x
+) -> Pairs.First
+
+def Run: ! = Input.ForInput(2)(box [console, lines, _] 
+  List.ForEach(console, lines, box [console] [line] do {
+    let program = Translate(line)
+    
+    console.print(String.Join(List.Map(program, box [x] `#{x}`), ":"))
+    console.print(`#{Calc(program)}`)
+  } in console)) 
