@@ -1,0 +1,8 @@
+module Options
+import @core/Option
+
+export {
+  dec OrElse: [<a: drop> Option<a>, a] a 
+}
+
+def OrElse = [<a: drop> o, a] o.case{.none! => a, .some b => b }

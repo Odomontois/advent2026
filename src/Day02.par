@@ -5,26 +5,55 @@ import @core/String
 import @core/List
 import @core/Nat
 import @core/BoxMap
+import @core/Map
 import @core/Debug
 import Pairs
+import Options
 
 
 def Colors = "roygbv"
 def ColorMap = Colors -> String.Chars -> List.Enumerate -> List.Map (box [(i) x] (x) i) -> BoxMap.FromList
 
 def Translate = [program: String] 
-  program -> String.Chars ->  List.Map(box [c] ColorMap.get(c).case{.some x => x, .none! => 0})
+  program -> String.Chars ->  List.Map(box [c] ColorMap.get(c) -> Options.OrElse(0))
 
-def Calc = [program : List<Nat>] List.ForEach((0) 0, program , box [(sum) prev, x] 
-    let jump = Nat.Mod(Nat.Max(0, 6 + x - prev), 6)
-    in let jump = if {jump == 0 => 6, else => jump}
-    in (sum + jump) x
-) -> Pairs.First
+def Counts: [List<Nat>] List<(Nat) Nat> = [program]
+  let m = Map.New(type Nat, type Nat)
+  in program.begin.case{
+    .end! => m.list,
+    .item (x) rest => do { 
+      m.entry(x)[cur].put(Options.OrElse(cur, 0) + 1) 
+    } in rest.loop
+  }
+// 12 + 4 + 6 + 4 + 6
+type Step = (Nat, Nat) List<(Nat) Nat>
+def OptimizeStep: [Step] Step = [(sum, pos) lst] 
+  let (best) cnt = List.MaxBy(lst, box[(next) _] Dist(pos, next)) -> Options.OrElse((0) 0 )
+  in let lst = List.Filter(lst, box [(k) _] k != best)
+  in let switch = Dist(pos, best)
+  in let rest = 6 * Nat.Max(0, cnt - 1)
+  in (sum + switch + rest, best) lst
+
+def Optimize = [program: List<Nat>] do {
+    let counts = Counts(program)
+    let sum = 0
+    let pos = 0
+    let res: Nat =  Nat.Repeat(List.Length(counts)).begin.case{
+      .end ! => sum,
+      .step next => let (sum, pos) counts = OptimizeStep((sum, pos) counts) in next.loop
+  }
+} in res
+
+def Dist = [from: Nat, to: Nat] let jump = Nat.Mod(Nat.Max(0, 6 + to - from), 6) in if {jump == 0 => 6, else => jump}
+
+def Calc = [program : List<Nat>] List.ForEach((0) 0, program , box [(sum) prev, x]  (sum + Dist(prev, x)) x) -> Pairs.First
 
 def Run: ! = Input.ForInput(2)(box [console, lines, _] 
   List.ForEach(console, lines, box [console] [line] do {
     let program = Translate(line)
-    
+    console.print(line)
     console.print(String.Join(List.Map(program, box [x] `#{x}`), ":"))
-    console.print(`#{Calc(program)}`)
+    console.print(`basic: #{Calc(program)}`)
+    console.print(`optimized #{Optimize(program)}`)
+    console.print("\n")
   } in console)) 
