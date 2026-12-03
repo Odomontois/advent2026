@@ -5,9 +5,11 @@ import @core/Bool
 import @core/Test
 import @core/Debug
 import @core/Nat
+import @core/Map
 
 export {
   dec SplitAt: [<a: share> List<a>, box [a] Bool] List<List<a>>
+  dec GroupByKey: [<a: data, b: share> List<(a) b>] List<(a) List<b>>
 }
 
 def SplitAt = [<a: share> lst, pred] 
@@ -26,4 +28,19 @@ def TestSplitAt: [Test]! = [test] do{
     expected == SplitAt(xs, box[x] x == 0)
   test.check("test simple", validate(*(1, 2, 3, 0, 1, 2, 0, 2, 1),  *(*(1, 2, 3), *(1, 2), *(2, 1))))
   test.check("test trailing", validate(*(1, 2, 3, 0, 1, 2, 0, 2, 1, 0),  *(*(1, 2, 3), *(1, 2), *(2, 1))))
+} in !
+
+def GroupByKey = [<a: data, b: share> lst] 
+  Map.New(type a, type List<b>) 
+   -> List.ForEach(lst, 
+      box [b, (i) j]  do { 
+        b.entry(i)[l].put(l.case{.some l => .item(j) l, .none! => *(j)}) 
+      } in b
+    )
+    .list 
+
+def TestGroupByKey: [Test]! = [test] do{
+  let validate = box [xs: List<(Nat) Nat>, expected: List<(Nat) List<Nat>>] 
+    expected == GroupByKey(xs)
+  test.check("test simple", validate(*((1) 2, (3) 0, (1) 1, (0) 2),  *((0) *(2), (1) *(1, 2), (3) *(0))))
 } in !
