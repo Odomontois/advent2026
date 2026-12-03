@@ -38,9 +38,10 @@ def GroupByKey = [<a: data, b: share> lst]
       } in b
     )
     .list 
+  -> List.Map (box [(k) vs] (k) List.Reverse(vs))
 
 def TestGroupByKey: [Test]! = [test] do{
   let validate = box [xs: List<(Nat) Nat>, expected: List<(Nat) List<Nat>>] 
     expected == GroupByKey(xs)
-  test.check("test simple", validate(*((1) 2, (3) 0, (1) 1, (0) 2),  *((0) *(2), (1) *(1, 2), (3) *(0))))
+  test.check("test simple", validate(*((1) 2, (3) 0, (1) 1, (0) 2),  *((0) *(2), (1) *(2, 1), (3) *(0))))
 } in !

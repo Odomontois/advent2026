@@ -13,7 +13,8 @@ import @basic/Console
 export {
   dec Read: [Nat, Input] Try<Os.Error, List<String>>
   dec Lines: [Bytes] List<String>
-  dec ForInput: [Nat, box [Console, List<String>, Input] Console] !
+  type Case = [Console, List<String>, Input] Console
+  dec ForInput: [Nat, box Case] !
   type Input = either {
       .full!
       .sample!

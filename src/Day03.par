@@ -1,0 +1,49 @@
+module Day03
+
+import Input
+import @core/List
+import @core/Bytes
+import @core/String
+import @core/Nat
+import @core/BoxMap
+import @core/Map
+import Lists
+import @basic/Console
+import Options
+
+
+def CCC = [console: Console, block: List<String>] do {
+  let width = if {block is .item(x) _ => String.Length(x), else => 0}
+  let map = block -> List.Enumerate -> List.FlatMap(box [(i) l]
+    l -> String.Chars -> List.Enumerate -> List.FilterMap(box [(j) c] if { c == "#" => .some ((i) j)!, else => .none!})
+  ) -> BoxMap.FromList
+
+  let hash = box [i: Nat, j: Nat] map.get((i) j) is .some _
+
+  let byLine = map.keys -> Lists.GroupByKey
+
+  let squares = List.ForEach(0, byLine, box [acc, (u) js]
+    js.begin.case {
+      .end! => acc,
+      .item (l) rs => do{ 
+        acc -> List.ForEach(rs, box [acc, r] 
+          let d = u + Nat.Max(0, r - l) in
+          if {hash(d, l) and hash(d, r) => acc + 1, else => acc}
+        )
+      } in rs.loop
+    }
+  )
+
+  console.print(`width is #{width} has #{map.size} hashes and #{squares} squares`)
+
+} in console
+
+def CC: Input.Case = [console, lines, input]  chan exit {
+  let blocks = Lists.SplitAt(lines, box [l] l == "")
+  console.print(`found #{List.Length(blocks)} cases`)
+  // if input == .full! => {exit <> console}
+  console -> List.ForEach(blocks, box CCC)
+  exit <> console
+}
+
+def Run: ! = Input.ForInput(3, box CC)
