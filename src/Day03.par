@@ -7,6 +7,7 @@ import @core/String
 import @core/Nat
 import @core/BoxMap
 import @core/Map
+import @core/Int
 import Lists
 import @basic/Console
 import Options
@@ -18,7 +19,7 @@ def CCC = [console: Console, block: List<String>] do {
     l -> String.Chars -> List.Enumerate -> List.FilterMap(box [(j) c] if { c == "#" => .some ((i) j)!, else => .none!})
   ) -> BoxMap.FromList
 
-  let hash = box [i: Nat, j: Nat] map.get((i) j) is .some _
+  let hash = box [i: Int, j: Int] i >= 0 and j >=0 and map.get((Int.Abs(i)) Int.Abs(j)) is .some _
 
   let byLine = map.keys -> Lists.GroupByKey
 
@@ -34,7 +35,19 @@ def CCC = [console: Console, block: List<String>] do {
     }
   )
 
-  console.print(`width is #{width} has #{map.size} hashes and #{squares} squares`)
+  let acc = 0
+  let rotated: Nat = map.keys.begin.case{
+    .end! => acc,
+    .item((ax) ay) rest => do {
+      acc -> List.ForEach(rest, box [acc, (bx) by] do {
+        let xm = bx - ax
+        let ym = by - ay
+        let square = hash(ax - ym, ay + xm) and hash(bx - ym, by + xm)
+        let acc = if {square => acc + 1, else => acc}
+      } in acc)
+    } in rest.loop
+  } / 2
+  console.print(`width is #{width} has #{map.size} hashes, #{squares} normal squares and #{rotated} rotated squares`)
 
 } in console
 
