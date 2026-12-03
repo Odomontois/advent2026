@@ -11,15 +11,16 @@ import @core/Int
 import Lists
 import @basic/Console
 import Options
+import @core/Time
 
 
 def CCC = [console: Console, block: List<String>] do {
   let width = if {block is .item(x) _ => String.Length(x), else => 0}
   let map = block -> List.Enumerate -> List.FlatMap(box [(i) l]
-    l -> String.Chars -> List.Enumerate -> List.FilterMap(box [(j) c] if { c == "#" => .some ((i) j)!, else => .none!})
+    l -> String.Chars -> List.Enumerate -> List.FilterMap(box [(j) c] if { c == "#" => .some ((i - 0) {j - 0})!, else => .none!})
   ) -> BoxMap.FromList
 
-  let hash = box [i: Int, j: Int] i >= 0 and j >=0 and map.get((Int.Abs(i)) Int.Abs(j)) is .some _
+  let hash = box [i: Int, j: Int] map.get((i) j) is .some _
 
   let byLine = map.keys -> Lists.GroupByKey
 
@@ -36,16 +37,15 @@ def CCC = [console: Console, block: List<String>] do {
   )
 
   let acc = 0
-  let rotated: Nat = map.keys.begin.case{
+  let rotated: Nat = map.keys.begin@outer.case{
     .end! => acc,
-    .item((ax) ay) rest => do {
-      acc -> List.ForEach(rest, box [acc, (bx) by] do {
-        let xm = bx - ax
-        let ym = by - ay
-        let square = hash(ax - ym, ay + xm) and hash(bx - ym, by + xm)
-        let acc = if {square => acc + 1, else => acc}
-      } in acc)
-    } in rest.loop
+    .item((ax) ay) rest => 
+      rest.begin@inner.case {
+        .end! => rest.loop@outer
+        .item((bx) by) next =>  
+            let acc = if { hash(ax - by + ay, ay + bx - ax) and hash(bx - by + ay, by + bx - ax) => acc + 1, else => acc}
+            in next.loop@inner
+      } 
   } / 2
   console.print(`width is #{width} has #{map.size} hashes, #{squares} normal squares and #{rotated} rotated squares`)
 
