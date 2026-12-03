@@ -20,14 +20,14 @@ def CCC = [console: Console, block: List<String>] do {
     l -> String.Chars -> List.Enumerate -> List.FilterMap(box [(j) c] if { c == "#" => .some ((i - 0) {j - 0})!, else => .none!})
   ) -> BoxMap.FromList
 
-  let hash = box [i: Int, j: Int] map.get((i) j) is .some _
+  let hash = box [i: Int, j: Int] i >= 0 and j >= 0 and i < width and j < width and map.get((i) j) is .some _
 
   let byLine = map.keys -> Lists.GroupByKey
 
   let squares = List.ForEach(0, byLine, box [acc, (u) js]
     js.begin.case {
       .end! => acc,
-      .item (l) rs => do{ 
+      .item (l) rs => do { 
         acc -> List.ForEach(rs, box [acc, r] 
           let d = u + Nat.Max(0, r - l) in
           if {hash(d, l) and hash(d, r) => acc + 1, else => acc}
@@ -43,10 +43,10 @@ def CCC = [console: Console, block: List<String>] do {
       rest.begin@inner.case {
         .end! => rest.loop@outer
         .item((bx) by) next =>  
-            let acc = if { hash(ax - by + ay, ay + bx - ax) and hash(bx - by + ay, by + bx - ax) => acc + 1, else => acc}
+            let acc = if { by > ay and hash(ax - by + ay, ay + bx - ax) and hash(bx - by + ay, by + bx - ax) => acc + 1, else => acc}
             in next.loop@inner
       } 
-  } / 2
+  } 
   console.print(`width is #{width} has #{map.size} hashes, #{squares} normal squares and #{rotated} rotated squares`)
 
 } in console
