@@ -1,0 +1,64 @@
+module Day04
+
+
+import Input
+import @core/List
+import @core/Nat
+import @core/String
+import @core/Char
+import @core/Bool
+import @core/Option
+import Lists
+import Options
+
+def Coalesce = [a: Char, b: Char] 
+  if {
+    a == "?" => .some b,
+    b == "?" => .some a,
+    a == b => .some a,
+    else => .none!
+  }
+
+
+def CheckPattern:[String, Nat] Option<String> =  [ls, n]
+  let pat = Lists.Fill(n, box "?") in
+  let nextPat = List.Builder(type Char) in
+  String.Chars(ls).begin.case {
+    .end! => .some nextPat.build->Lists.Append(pat)->String.Join(""),
+    .item (c) lst => pat.case {
+      //we should never encounter this in theory
+      .end! => .none!
+      .item (p) pat => Coalesce(c, p).case {
+        .some x => do { 
+          nextPat.add(x) 
+          if pat is .end! => { 
+            let pat = nextPat.build
+            let nextPat = List.Builder(type Char)
+          }
+        } in lst.loop,
+        .none! => .none!
+      }
+    }
+  }
+
+
+def Smallest: [String] String = [l] 
+  Nat.Range(1, String.Length(l)) -> Lists.FindFilter(box CheckPattern(l)) -> Options.OrElse(l)
+
+def RunCase: Input.Case = [console, ls, cs] chan return {
+  let acc = 0
+  ls.begin.case {
+    .item(l) ls => {
+        let pat = Smallest(l)
+        console.print(`${l} ::: ${pat}`)
+        let acc = acc + String.Length(pat)
+        ls.loop
+    }
+    .end! => {
+      console.print(`total: #{acc}`)
+      return <> console
+    }
+  }   
+} 
+
+def Run = Input.ForInput(4, box RunCase) 

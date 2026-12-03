@@ -5,8 +5,54 @@ import @core/Stream
 import @core/Nat
 
 
+import @core/Bool
+import @core/List
+
+
 
 def Main : ! = do {
   Debug.Log("Hello, World!")
   Nat.Range(1, 10)
 } in !
+
+
+
+type State = iterative choice {
+  .action => (Bool) self,
+  .close* => !
+}
+
+dec Good: [List<Bool>, State] (Nat) State
+// dec Bad: [List<Bool>, State] (Nat) State
+
+def Good = [lst, state] 
+  let acc = 0
+  in lst.begin@whatever.case {
+    .end! => (acc) state,
+    .item(cond1) next => chan go {
+      if cond1 => { go <> next.loop@whatever }
+      state.action[cond2]
+      if cond2 => { go <> next.loop@whatever }
+      state.action[cond3]
+      if cond3 => { go <> next.loop@whatever}
+      let acc = acc + 1
+      go <> next.loop@whatever
+      }
+    }
+
+// def Bad = [lst, state]
+//   let acc = 0
+//   in lst.begin@whatever.case {
+//     .end! => (acc) state,
+//     .item(cond1) next => 
+//      let add: Nat = chan return {
+//       if cond1 => { return <> 0 }
+//       state.action[cond2]
+//       if cond2 => { return <> 0 }
+//       state.action[cond3]
+//       if cond3 => { return <> 0}
+//       return <> 1
+//     }
+//     in let acc = acc + add
+//     in next.loop@whatever
+//   }

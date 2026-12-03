@@ -6,10 +6,14 @@ import @core/Test
 import @core/Debug
 import @core/Nat
 import @core/Map
+import @core/Option
 
 export {
   dec SplitAt: [<a: share> List<a>, box [a] Bool] List<List<a>>
   dec GroupByKey: [<a: data, b: share> List<(a) b>] List<(a) List<b>>
+  dec Fill: [Nat, <a> box a] List<a>
+  dec Append: [<a> List<a>, List<a>] List<a>
+  dec FindFilter: [<a: drop> List<a>, <b> box [a] Option<b>] Option<b>
 }
 
 def SplitAt = [<a: share> lst, pred] 
@@ -45,3 +49,21 @@ def TestGroupByKey: [Test]! = [test] do{
     expected == GroupByKey(xs)
   test.check("test simple", validate(*((1) 2, (3) 0, (1) 1, (0) 2),  *((0) *(2), (1) *(2, 1), (3) *(0))))
 } in !
+
+def Fill = [n, <a> ba] Nat.Repeat(n).begin.case {
+  .end! => .end!
+  .step n => .item (ba.unbox) n.loop
+}
+
+def Append = [<a> lst1, lst2] do {
+  let bld = List.Builder(type a)->List.ForEach(lst1, box [bld, c] bld.add(c))->List.ForEach(lst2, box[bld, c] bld.add(c))
+} in bld.build
+
+def FindFilter = [<a: drop> lst, <b> f] 
+  lst.begin.case {
+    .end! => .none!,
+    .item(x) rest => f(x).case{
+      .some x => .some x,
+      .none! => rest.loop,
+    }
+  }
