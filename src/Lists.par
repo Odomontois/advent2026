@@ -1,0 +1,29 @@
+module Lists
+
+import @core/List
+import @core/Bool
+import @core/Test
+import @core/Debug
+import @core/Nat
+
+export {
+  dec SplitAt: [<a: share> List<a>, box [a] Bool] List<List<a>>
+}
+
+def SplitAt = [<a: share> lst, pred] 
+  let cur: List<a> = .end! in
+  let res: List<List<a>> = .end! in
+  lst.begin.case {
+    .end! => if {cur is .end! => .end!, else => .item(List.Reverse(cur)) .end!}
+    .item(a) rest => if { 
+      pred(a) => let next = List.Reverse(cur) in let cur = .end! in .item (next) rest.loop, 
+      else => let cur = .item(a) cur in rest.loop
+    }
+  }
+
+def TestSplitAt: [Test]! = [test] do{
+  let validate = box [xs: List<Nat>, expected: List<List<Nat>>] 
+    expected == SplitAt(xs, box[x] x == 0)
+  test.check("test simple", validate(*(1, 2, 3, 0, 1, 2, 0, 2, 1),  *(*(1, 2, 3), *(1, 2), *(2, 1))))
+  test.check("test trailing", validate(*(1, 2, 3, 0, 1, 2, 0, 2, 1, 0),  *(*(1, 2, 3), *(1, 2), *(2, 1))))
+} in !
