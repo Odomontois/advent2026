@@ -10,6 +10,7 @@ import @core/Bool
 import @core/Option
 import Lists
 import Options
+import @basic/Console
 
 def Coalesce = [a: Char, b: Char] 
   if {
@@ -22,18 +23,18 @@ def Coalesce = [a: Char, b: Char]
 
 def CheckPattern:[String, Nat] Option<String> =  [ls, n]
   let pat = Lists.Fill(n, box "?") in
-  let nextPat = List.Builder(type Char) in
+  let nextPat: List<Char> = .end! in
   String.Chars(ls).begin.case {
-    .end! => .some nextPat.build->Lists.Append(pat)->String.Join(""),
+    .end! => .some List.Reverse(nextPat)->Lists.Append(pat)->String.Join(""),
     .item (c) lst => pat.case {
       //we should never encounter this in theory
       .end! => .none!
       .item (p) pat => Coalesce(c, p).case {
         .some x => do { 
-          nextPat.add(x) 
+          let nextPat = .item(x) nextPat
           if pat is .end! => { 
-            let pat = nextPat.build
-            let nextPat = List.Builder(type Char)
+            let pat = List.Reverse(nextPat)
+            let nextPat = .end!
           }
         } in lst.loop,
         .none! => .none!
@@ -45,20 +46,28 @@ def CheckPattern:[String, Nat] Option<String> =  [ls, n]
 def Smallest: [String] String = [l] 
   Nat.Range(1, String.Length(l)) -> Lists.FindFilter(box CheckPattern(l)) -> Options.OrElse(l)
 
-def RunCase: Input.Case = [console, ls, cs] chan return {
+
+def RunCase: Input.Case = [console, ls, cs] do {
   let acc = 0
+  let full = String.Concat(ls)
   ls.begin.case {
     .item(l) ls => {
         let pat = Smallest(l)
-        console.print(`${l} ::: ${pat}`)
         let acc = acc + String.Length(pat)
         ls.loop
     }
     .end! => {
       console.print(`total: #{acc}`)
-      return <> console
     }
   }   
-} 
+  let sm = Smallest(full)
+  console.print(`total size: #{full->String.Length}`)
+  console.print(`pattern for the smallest #{sm}`)
+  console.print(`the length is #{sm -> String.Length}`)
+} in console
+
+
+
+
 
 def Run = Input.ForInput(4, box RunCase) 
