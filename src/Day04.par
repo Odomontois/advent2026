@@ -23,18 +23,18 @@ def Coalesce = [a: Char, b: Char]
 
 def CheckPattern:[String, Nat] Option<String> =  [ls, n]
   let pat = Lists.Fill(n, box "?") in
-  let nextPat: List<Char> = .end! in
+  let nextPat =  List.Builder(type Char) in
   String.Chars(ls).begin.case {
-    .end! => .some List.Reverse(nextPat)->Lists.Append(pat)->String.Join(""),
+    .end! => .some nextPat.build->Lists.Append(pat)->String.Join(""),
     .item (c) lst => pat.case {
       //we should never encounter this in theory
       .end! => .none!
       .item (p) pat => Coalesce(c, p).case {
         .some x => do { 
-          let nextPat = .item(x) nextPat
+          nextPat.add(x)
           if pat is .end! => { 
-            let pat = List.Reverse(nextPat)
-            let nextPat = .end!
+            let pat = nextPat.build
+            let nextPat = List.Builder(type Char)
           }
         } in lst.loop,
         .none! => .none!

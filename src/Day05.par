@@ -1,0 +1,91 @@
+module Day05
+
+import @core/Debug
+import @core/Nat
+import @core/String
+import @core/Stream
+import @core/List
+import @core/Option
+import @core/Map
+import Input
+import Options
+
+type Inst = either {
+  .append Nat
+  .mul Nat
+  .div Nat
+  .exchange (Nat) Nat
+  .oct!
+  .bksp!
+}
+
+def GetNat = [s: String, x: Nat]
+  s->String.Chars->List.Drop(x)->List.First->Option.FlatMap(box Nat.FromString)->Options.OrElse(0)
+
+def ParseInput: [String] Inst = [str] 
+  let str = str->String.TrimLeft(.str "[")->String.TrimRight(.str "]") in 
+  let has = box [p: String] String.Contains(str, {.str p}) in
+  let getNat = box [n: Nat] GetNat(str, n) in 
+  if {
+    has("*") => .mul getNat(1),
+    has("/") => .div getNat(1),
+    has("->") => .exchange (getNat(0)) getNat(3),
+    has("oct") => .oct!,
+    has("bksp") => .bksp!,
+    else => .append getNat(0)
+  }
+
+def Oct: [Nat] Nat = [n]
+  let res = [x: Nat] x in
+  let ds = String.Length(`#{n}`) * 2 in
+  Nat.Repeat(ds).begin.case{
+    .end! => res(0),
+    .step next => 
+      let d = Nat.Mod(n, 8) in
+      let n = n / 8 in 
+      let res = [x: Nat] res(x * 10 + d) in
+      next.loop
+  }
+
+def Exchange: [Nat, Nat, Nat] Nat = [n, f, t]
+  `#{n}` -> String.Replace(`#{f}`, `#{t}`) -> Nat.FromString -> Options.OrElse(0)
+
+def Perform = [n: Nat, op: Inst]
+  op.case {
+    .append x => n*10 + x,
+    .mul x => n * x,
+    .div x => n / x,
+    .bksp! => n / 10,
+    .exchange (f) t => Exchange(n, f, t),
+    .oct! => Oct(n),
+  }
+
+type NSet = Map<Nat, !>
+def Step: [List<Nat>, List<Inst>] List<Nat> = [mn, ops] 
+  let new = List.FlatMap(mn, box [n] ops->List.Map(box [op] (Perform(n, op)) !)) in
+  let old = List.Map(mn, box[x] (x)!) in 
+  let (dedup) _ = Map.FromList(List.Concat(*(new, old))).keys in
+  dedup
+
+def Steps: [List<Inst>, Nat] List<Nat> = [ops, n]
+  let ns: List<Nat> = *(0)
+  in Nat.Repeat(n).begin.case{
+    .end! => ns,
+    .step next => let ns = Step(ns, ops) in next.loop
+  }
+
+
+def Case: Input.Case = [console, ls, _] chan return {
+  if not {ls is .item (line) end and end is .end!} => { return <> console }
+  let (_) parts = line -> String.Parse -> String.SplitBy(" ") -> Stream.Collect
+  console.print(`parts are #{parts}`)
+  let parsed = List.Map(parts, box ParseInput)
+  console.print(`parsed is #{parsed}`)
+  let res = Steps(parsed, 3)
+  console.print(`sum is #{List.Sum(res)}\nres is #{res}`)
+  
+
+  return <> console
+}
+
+def Run = Input.ForInput(5, box Case)

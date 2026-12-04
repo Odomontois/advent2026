@@ -14,6 +14,7 @@ export {
   dec Fill: [Nat, <a> box a] List<a>
   dec Append: [<a> List<a>, List<a>] List<a>
   dec FindFilter: [<a: drop> List<a>, <b> box [a] Option<b>] Option<b>
+  dec Chunks: [<a> List<a>, Nat] List<List<a>>
 }
 
 def SplitAt = [<a: share> lst, pred] 
@@ -67,3 +68,41 @@ def FindFilter = [<a: drop> lst, <b> f]
       .none! => rest.loop,
     }
   }
+
+def Prepend: [<a> List<a>, a] List<a> = [<a> xs, x] .item(x) xs
+
+def Chunks = [<a> xs, n] chan yield {
+  let cur : List<a> = .end!
+  List.Enumerate(xs).begin.case {
+    .end! => {
+      if not cur is .end! => { yield.item(List.Reverse(cur)) }
+      yield.end!
+    }
+    .item ((i) x) rest => {
+      cur->Prepend(x)
+      if Nat.Mod(i + 1, n) == 0 => {
+        yield.item(List.Reverse(cur))
+        let cur = .end!
+      }
+      rest.loop
+    }
+  }
+}
+  
+  // List.Enumerate(xs).begin.case{
+  //   .end! => .item(cur.build) .end!,
+  //   .item((i) x) xs => do {
+  //     cur.add(x)
+  //     if Nat.Mod(i, n) == 0 => {
+        
+  //     }
+  //   }
+  //     if { 
+  //       i < n =>  xs.loop,
+  //       else => 
+  //         let i = 0 in
+  //         let chunk = cur.build in 
+  //         let cur = List.Builder(type a) in
+  //         .item(chunk) xs.loop
+  //       }
+  // }
