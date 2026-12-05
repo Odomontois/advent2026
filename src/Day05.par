@@ -6,9 +6,10 @@ import @core/String
 import @core/Stream
 import @core/List
 import @core/Option
-import @core/Map
+import @core/BoxMap
 import Input
 import Options
+import @core/Bool
 
 type Inst = either {
   .append Nat
@@ -60,22 +61,30 @@ def Perform = [n: Nat, op: Inst]
     .oct! => Oct(n),
   }
 
-type NSet = Map<Nat, !>
-def Step: [List<Nat>, List<Inst>] List<Nat> = [mn, ops] 
-  let new = List.FlatMap(mn, box [n] ops->List.Map(box [op] (Perform(n, op)) !)) in
-  let old = List.Map(mn, box[x] (x)!) in 
-  let (dedup) _ = Map.FromList(List.Concat(*(new, old))).keys in
-  dedup
+def Not = [b: Bool] b.case{
+  .false! => .true!
+  .true! => .false!
+}
+
+type NSet = (BoxMap<Nat, !>) List<Nat>
+def Step: [NSet, List<Inst>] NSet = [(mn) prev, ops] 
+  let new = List.FlatMap(prev, box [n] ops->List.Map(box [op] Perform(n, op))) in
+  let new = List.Filter (new, box [x] x < 10000 and mn.get(x) is .none!) in
+  let full = List.ForEach(mn, new, box [m, x] m.put(x, !)) in
+  (full) new
+
 
 def Steps: [List<Inst>, Nat] List<Nat> = [ops, n]
-  let ns: List<Nat> = *(0)
-  in Nat.Repeat(n).begin.case{
-    .end! => ns,
-    .step next => let ns = Step(ns, ops) in next.loop
+  let mn: NSet = (BoxMap.FromList(*((0) !))) *(0) in
+  Nat.RepeatLazy(n).begin.case{
+    .end! => let (m) _ = mn in m.keys,
+    .step next => 
+      let mn = Step(mn, ops) in
+      let (m) new = mn in 
+      if { new is .end! => m.keys, else => next.unbox.next.loop }
   }
 
-
-def Case: Input.Case = [console, ls, _] chan return {
+def Case: Input.Case = [console, ls, c] chan return {
   if not {ls is .item (line) end and end is .end!} => { return <> console }
   let (_) parts = line -> String.Parse -> String.SplitBy(" ") -> Stream.Collect
   console.print(`parts are #{parts}`)
@@ -83,7 +92,11 @@ def Case: Input.Case = [console, ls, _] chan return {
   console.print(`parsed is #{parsed}`)
   let res = Steps(parsed, 3)
   console.print(`sum is #{List.Sum(res)}\nres is #{res}`)
-  
+  // if c is .full! => {return <> console}
+
+  let res_full = Steps(parsed, 100000)
+  console.print(`full sum is #{List.Sum(res_full)}`)
+
 
   return <> console
 }
