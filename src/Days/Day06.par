@@ -110,5 +110,21 @@ def Case: Input.Case = [console, ls, c] chan ret {
     console.print(`#{width} #{dists.list}`)
     ret <> console
 } 
+
+type Search = box choice {
+  .coords => List<(Nat, Nat) Nat>
+  .search => Nat
+}
+
+def Search: [Input.Input] Search = [input] input.case {
+  .full! => box case {
+    .coords => *((1, 47) 30, (2, 29) 59, (3, 56) 35),
+    .search => 2026,
+  },
+  .sample! => box case {
+    .coords => *((1, 11) 20, (2, 10) 200, (3, 12) 20),
+    .search => 7,
+  }
+}
  
 def Run = Input.ForInput(6, box Case)
