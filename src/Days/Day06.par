@@ -1,0 +1,75 @@
+module Day06
+
+import @core/List
+import @core/Nat
+import @core/String
+import @core/Option
+import @core/Stream
+import @core/Map
+import @core/BoxMap
+import @core/Debug
+import Lib/Input
+import Lib/Options
+import Lib/Lists
+
+type Conn = (Nat) List<Nat>
+def Parse: [String] Option<Conn> = [l] chan ret {
+    if not String.FindAndSplit(l, .str "-") is .some (pref, _, post)! => {ret.none!}
+    let (_) conns = String.SplitBy(String.Parse(post), ",")->Stream.Collect
+    if not Nat.FromString(pref) is .some source => {ret.none!}
+    let connected = List.FilterMap(conns, box Nat.FromString)
+
+    ret.some(source) <> connected
+}
+
+def TwoWay = [ls: List<Conn>] 
+  Map.FromList(ls)->List.ForEach(ls, box [m, (x) ys] List.ForEach(m, ys, 
+    box [m, y] do { m.entry(y)[xs].put(.item(x) Options.OrElse(xs, .end!)) } in m)).list
+
+def Flood: [List<Conn>] List<Nat> = [ls] chan res {
+  let map = BoxMap.FromList(ls)
+  let cur = List.FilterMap(ls, box[(c) ns] if {List.Length(ns) == 4 => .none!, else => .some c})
+  let seen = cur->List.Map(box[c] (c)!)->Map.FromList
+  Nat.RepeatLazy(List.Length(ls)).begin.case{
+    .end! => { res.end! },
+    .step iter => {
+      let next = List.Builder(type Nat)
+      let curs = cur
+      curs.begin@cur.case{
+        .end! => { 
+          let next = next.build 
+          if next is .end! => { res <> cur}
+          let cur = next
+        }
+        .item (i) cs => {
+          let ns = map.get(i)
+          if ns is .some ns => {
+            ns.begin@ns.case{
+              .end! => {}
+              .item(n) ns => {
+                seen.entry(n)[was].put(!)
+                if was is .none! => {
+                  next.add(n)
+                }
+                ns.loop@ns
+              }
+            }
+          }
+          cs.loop@cur
+        }
+      }
+      iter.unbox.next.loop
+    } 
+  }
+}
+
+
+def Case: Input.Case = [console, ls, c] chan ret {
+    // if c is .full! => {ret <> console}
+    let conns = ls->List.FilterMap(box Parse)->TwoWay
+    console->Lists.PrintAll(conns)
+    console->Lists.PrintAll(conns->Flood)
+    ret <> console
+} 
+ 
+def Run = Input.ForInput(6, box Case)

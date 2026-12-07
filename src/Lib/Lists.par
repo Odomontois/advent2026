@@ -10,6 +10,7 @@ import @core/Option
 import @basic/Console
 
 export {
+  // Split list at a predicate
   dec SplitAt: [<a: share> List<a>, box [a] Bool] List<List<a>>
   dec GroupByKey: [<a: data, b: share> List<(a) b>] List<(a) List<b>>
   dec Fill: [Nat, <a> box a] List<a>
