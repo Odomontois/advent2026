@@ -29,45 +29,6 @@ def TwoWay = [ls: List<Conn>]
   Map.FromList(ls)->List.ForEach(ls, box [m, (x) ys] List.ForEach(m, ys, 
     box [m, y] do { m.entry(y)[xs].put(.item(x) Options.OrElse(xs, .end!)) } in m)).list
 
-def Flood: [List<Conn>] List<Nat> = [ls] chan res {
-  let map = BoxMap.FromList(ls)
-  let cur = List.FilterMap(ls, box[(c) ns] if {List.Length(ns) == 4 => .none!, else => .some c})
-  let seen = cur->List.Map(box[c] (c)!)->Map.FromList
-  Nat.RepeatLazy(List.Length(ls)).begin.case{
-    .end! => { res.end! },
-    .step iter => {
-      let next = List.Builder(type Nat)
-      let curs = cur
-      curs.begin@cur.case{
-        .end! => {}
-        .item (i) cs => {
-          let ns = map.get(i)
-          if ns is .some ns => {
-            ns.begin@ns.case{
-              .end! => {}
-              .item(n) ns => {
-                seen.entry(n)[was].put(!)
-                if was is .none! => {
-                  next.add(n)
-                }
-                ns.loop@ns
-              }
-            }
-          }
-          cs.loop@cur
-        }
-      }
-      let next = next.build
-      if not next is .end! => {
-        let cur = next
-        iter.unbox.next.loop
-      }
-      res <> cur
-    } 
-  }
-}
-
-
 def Mark: [Conns, Nat] Map<Nat, Nat> = [conns, start] do {
     let map = Map.FromList(*((start) 0))
     let cur: List<Nat> = .item(start).end!
@@ -141,10 +102,11 @@ def Corners: [List<Conn>] Option<Grid> =
 
 def Case: Input.Case = [console, ls, c] chan ret {
     let conns = ls->List.FilterMap(box Parse)->TwoWay
-    // console->Lists.PrintAll(conns)
-    console->Lists.PrintAll(conns->Flood)
-    if c is .full! => {ret <> console}
     if not Corners(conns) is .some (width) dists => { ret <> console }
+    let center = dists.list->List.Find(box [(k, x) y] x * 2 == width and y * 2 == width)
+    if not center is .some (center) _ => { console.print("center not found") ret <> console }
+    console.print(`center is #{center}`)
+    if c is .full! => {ret <> console}
     console.print(`#{width} #{dists.list}`)
     ret <> console
 } 
