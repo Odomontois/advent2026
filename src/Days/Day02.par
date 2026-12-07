@@ -1,14 +1,15 @@
 module Day02
 
-import Input
+
 import @core/String
 import @core/List
 import @core/Nat
 import @core/BoxMap
 import @core/Map
 import @core/Debug
-import Pairs
-import Options
+import Lib/Pairs
+import Lib/Options
+import Lib/Input
 
 
 def Colors = "roygbv"

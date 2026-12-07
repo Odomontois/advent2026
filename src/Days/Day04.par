@@ -1,16 +1,17 @@
 module Day04
 
 
-import Input
+
 import @core/List
 import @core/Nat
 import @core/String
 import @core/Char
 import @core/Bool
 import @core/Option
-import Lists
-import Options
 import @basic/Console
+import Lib/Lists
+import Lib/Options
+import Lib/Input
 
 def Coalesce = [a: Char, b: Char] 
   if {

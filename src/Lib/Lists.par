@@ -7,6 +7,7 @@ import @core/Debug
 import @core/Nat
 import @core/Map
 import @core/Option
+import @basic/Console
 
 export {
   dec SplitAt: [<a: share> List<a>, box [a] Bool] List<List<a>>
@@ -15,7 +16,9 @@ export {
   dec Append: [<a> List<a>, List<a>] List<a>
   dec FindFilter: [<a: drop> List<a>, <b> box [a] Option<b>] Option<b>
   dec Chunks: [<a> List<a>, Nat] List<List<a>>
+  dec PrintAll: [Console, <a: data> List<a>] Console 
 }
+
 
 def SplitAt = [<a: share> lst, pred] 
   let cur: List<a> = .end! in
@@ -89,20 +92,5 @@ def Chunks = [<a> xs, n] chan yield {
   }
 }
   
-  // List.Enumerate(xs).begin.case{
-  //   .end! => .item(cur.build) .end!,
-  //   .item((i) x) xs => do {
-  //     cur.add(x)
-  //     if Nat.Mod(i, n) == 0 => {
-        
-  //     }
-  //   }
-  //     if { 
-  //       i < n =>  xs.loop,
-  //       else => 
-  //         let i = 0 in
-  //         let chunk = cur.build in 
-  //         let cur = List.Builder(type a) in
-  //         .item(chunk) xs.loop
-  //       }
-  // }
+def PrintAll = [console, <a: data> ls] 
+  do { ls.begin.case{.end! => {}, .item(l) rest => {console.print(`#{l}`) rest.loop} } } in console

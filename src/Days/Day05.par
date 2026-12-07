@@ -7,9 +7,9 @@ import @core/Stream
 import @core/List
 import @core/Option
 import @core/BoxMap
-import Input
-import Options
 import @core/Bool
+import Lib/Input
+import Lib/Options
 
 type Inst = either {
   .append Nat

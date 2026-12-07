@@ -1,6 +1,6 @@
 module Day01
 
-import Input
+import Lib/Input
 import @core/Debug
 import @core/Try
 import @core/String

@@ -1,6 +1,6 @@
 module Day03
 
-import Input
+
 import @core/List
 import @core/Bytes
 import @core/String
@@ -8,10 +8,12 @@ import @core/Nat
 import @core/BoxMap
 import @core/Map
 import @core/Int
-import Lists
 import @basic/Console
-import Options
 import @core/Time
+
+import Lib/Input
+import Lib/Lists
+import Lib/Options
 
 
 def CCC = [console: Console, block: List<String>] do {

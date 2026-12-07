@@ -47,12 +47,17 @@ def Name = [input: Input] input.case {
 def ForInput = [n, f] do {
    let console = Console.Open 
    let vals: List<Input> = *(.sample!, .full!) 
+   let split = ""
 } in vals.begin.case {
   .item (input) rest => 
     Read(n, input).case {
         .err e => do { console.print(e) } in !,
         .ok lines =>  do {
-          console.print(`${Name(input)}\n`)
+          if { 
+            split != "" => { console.print(split) },
+            else => { let split = Nat.Range(0, 10)->List.Map(box [_] "-")->String.Concat }
+          }
+          console.print(`===[${Name(input)}]===`)
           console -> f(lines, input)
         } in rest.loop
       },
