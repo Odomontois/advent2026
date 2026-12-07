@@ -8,11 +8,14 @@ import @core/Stream
 import @core/Map
 import @core/BoxMap
 import @core/Debug
+import @core/Int
 import Lib/Input
 import Lib/Options
 import Lib/Lists
+import Lib/Pairs
 
 type Conn = (Nat) List<Nat>
+type Conns = BoxMap<Nat, List<Nat>>
 def Parse: [String] Option<Conn> = [l] chan ret {
     if not String.FindAndSplit(l, .str "-") is .some (pref, _, post)! => {ret.none!}
     let (_) conns = String.SplitBy(String.Parse(post), ",")->Stream.Collect
@@ -36,11 +39,7 @@ def Flood: [List<Conn>] List<Nat> = [ls] chan res {
       let next = List.Builder(type Nat)
       let curs = cur
       curs.begin@cur.case{
-        .end! => { 
-          let next = next.build 
-          if next is .end! => { res <> cur}
-          let cur = next
-        }
+        .end! => {}
         .item (i) cs => {
           let ns = map.get(i)
           if ns is .some ns => {
@@ -58,17 +57,95 @@ def Flood: [List<Conn>] List<Nat> = [ls] chan res {
           cs.loop@cur
         }
       }
-      iter.unbox.next.loop
+      let next = next.build
+      if not next is .end! => {
+        let cur = next
+        iter.unbox.next.loop
+      }
+      res <> cur
     } 
   }
 }
 
 
+def Mark: [Conns, Nat] Map<Nat, Nat> = [conns, start] do {
+    let map = Map.FromList(*((start) 0))
+    let cur: List<Nat> = .item(start).end!
+    let ix = 0
+    Nat.RepeatLazy(conns.size).begin.case{
+    .end! => { },
+    .step iter => {
+      let next = List.Builder(type Nat)
+      ix += 1
+      cur.begin@cur.case{
+        .end! => {}
+        .item (i) cs => {
+          let ns = conns.get(i)
+          if ns is .some ns => {
+            ns.begin@ns.case{
+              .end! => {}
+              .item(n) ns => {
+                map.entry(n)[was]
+                was.case {
+                  .none! => {
+                    map.put(ix)
+                    next.add(n)
+                  }
+                  .some old => {
+                    map.put(old)
+                  }
+                }
+                ns.loop@ns
+              }
+            }
+          }
+          cs.loop@cur
+        }
+      }
+      let cur = next.build
+      if not cur is .end! => {
+        iter.unbox.next.loop
+      }
+    } 
+  }
+} in map
+
+
+type Grid = (Nat) BoxMap<Nat, (Nat) Nat>
+
+
+// du = x + y
+// dd = width - y + x
+// x = (du + dd - width) / 2
+//y = (du - dd + width ) / 2
+def Calc: [Nat, Nat, Nat] (Nat) Nat = 
+let nn = box [x: Int] Nat.Max(0, x) / 2
+in [width, du, dd] (nn(du + dd - width)) nn(du - dd + width) 
+
+def Corners: [List<Conn>] Option<Grid> = 
+  [conns] chan return {
+  let corners = conns->List.Filter(box [(c) ns] List.Length(ns) == 2)->List.Map(box [(f) _] f)
+  let conns = BoxMap.FromList(conns)
+  let mark = box [head: Nat] Mark(conns, head).list->BoxMap.FromList
+  if not corners is .item (up) corners => { return.none! }
+  up->mark
+  if not corners->List.MinBy(box [c] up.get(c)) is .some down => { return.none! }
+  let width = up.get(down)->Options.OrElse(0)
+  return.some(width)
+  down->mark
+  let dists = up.list->List.Map(box[(k) du] (k) Calc(width, du, down.get(k)->Options.OrElse(0)))->BoxMap.FromList
+
+  return <> dists
+}
+
+
 def Case: Input.Case = [console, ls, c] chan ret {
-    // if c is .full! => {ret <> console}
     let conns = ls->List.FilterMap(box Parse)->TwoWay
-    console->Lists.PrintAll(conns)
+    // console->Lists.PrintAll(conns)
     console->Lists.PrintAll(conns->Flood)
+    if c is .full! => {ret <> console}
+    if not Corners(conns) is .some (width) dists => { ret <> console }
+    console.print(`#{width} #{dists.list}`)
     ret <> console
 } 
  
