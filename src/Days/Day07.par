@@ -7,6 +7,8 @@ import @core/Char
 import @core/Debug
 import @core/Option
 import @core/List
+import @core/Map
+
 import Lib/Options
 import Lib/Input
 import Lib/Lists
@@ -63,10 +65,48 @@ def Parse: [String] Option<(String) Line> = [s] chan res {
   res.none!
 }
 
+def Search: [List<(String) Line>, String] (Map<String, Line>, Nat, Nat)! = 
+  [ls, id] 
+       let m = Map.FromList(ls) in 
+       let (n) m = m.size
+       in Nat.RepeatLazy(n).begin.case {
+          .end! => do { Debug.Log("end of iteration!!!!")  } in (m, 0, 0)!,
+          .step iter => 
+            let (inst) e = m.entry(id) in  
+            let oldId = id in   
+            inst.case {
+              .none! =>  do { let m = e.delete Debug.Log(`not found #{id}`) } in (m, 0, 0)!,
+              .some inst => 
+                let m = e.put(inst) in
+                let (m) p = inst.case {
+                  .at p => (m) p,
+                  .from(id1, dx, dy)! => do{
+                      let id = id1
+                      let (m, x1, y1)! = iter.next.loop
+                      let x = x1 + dx
+                      let y = y1 + dy
+                      if x < 0 or y < 0 => { Debug.Log(`negative coordinates: ${id} #{x} #{y}`)}
+                   } in (m, Nat.Max(0, x), Nat.Max(0, y))!,
+                  .between(id1, id2)! => do {
+                    let id = id1
+                    let (m, x1, y1)! = iter.next.loop
+                    let id = id2
+                    let (m, x2, y2)! = iter.next.loop
+                    let xx = x1 + x2
+                    let yy = y1 + y2
+                    if Nat.Mod(xx, 2) != 0 or Nat.Mod(yy, 2) != 0 => {Debug.Log(`odd coordinates: ${id} #{xx} #{yy}`)}
+                  } in (m, xx / 2, yy / 2)!,
+                } in 
+                do{ m.entry(oldId)[_].put(.at p) } in (m) p
+          }
+       }
+
 def Run = Input.Run(7, box [s] do {
   s.lines[ls]
   let instructions = List.FilterMap(ls, box Parse)
-  s.printAll(instructions)
+  let (_, x, y)! = Search(instructions, "SHOVEL")
+  // s.printAll(instructions)
+  s.print(`found shovel at #{x},#{y}`)
 } in s)
 
 
