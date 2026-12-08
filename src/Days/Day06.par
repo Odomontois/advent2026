@@ -110,6 +110,8 @@ def Vec: [Grid, Nat, Nat] Vec = [(_) map, i, j] chan ret {
 }
 
 def Diff: [(Nat) Nat, (Nat) Nat] Vec = [(x1) y1, (x2) y2] ((x2 - x1) 1, (y2 - y1) 1)!
+def VecPlus: [Vec, Vec] Vec = [(x1, y1)!, (x2, y2)!] (Rat.Plus(x1, x2), Rat.Plus(y1, y2))!
+
 
 type Vec = (Rat, Rat)!
 type Matrix = (Vec, Vec)!
@@ -135,20 +137,32 @@ def GetHorizontal: [Vec, Vec, Vec, Vec] Vec = [v1, v2, u1, u2]
     //v21 y1 + v22 y2 = u22   
     Dummy
 
-def CalcShift: [Console, Grid, Search] (Matrix) Console = [console, grid, search] chan ret {
+def CalcShift: [Console, Grid, Search] (Vec) Console = [console, grid, search] chan ret {
     let ((i1) p1, (i2) p2, (i3) p3)! =  search.coords
     let v12 = Vec(grid, i1, i2)
     let v13 = Vec(grid, i1, i3)
+    let v1t = Vec(grid, i1, search.search)
 
     let u12 = Diff(p1, p2)
     let u13 = Diff(p1, p3)
     let m = (v12, v13)!
     let invert = Invert(m)
     console.print(`matrix is #{m} invert is #{invert}`)
-    let invert11 = Invert(invert)
-    console.print(`double invert is #{invert11}`)
-    console.print(`mul is #{MatrixMul(invert, m)}`)
-    ret((Dummy, Dummy)!) <> console
+    let dm = (u12, u13)!
+    let proj = MatrixMul(dm, invert)
+    let ut = MVMul(proj, v1t)
+
+    let p1v: Vec = let (a) b = p1 in ((a)1, (b) 1)!
+    let res = VecPlus(p1v, ut)
+
+    
+
+    console.print(`proj is #{proj}`)
+    console.print(`result is #{res}`)
+    // let invert11 = Invert(invert)
+    // console.print(`double invert is #{invert11}`)
+    // console.print(`mul is #{MatrixMul(invert, m)}`)
+    ret(Dummy) <> console
 }
 
 
@@ -176,7 +190,7 @@ def Search: [Input.Input] Search = [input] input.case {
     .search => 2026,
   },
   .sample! => box case {
-    .coords => ((1, 11) 20, (2, 10) 200, (3, 12) 20)!,
+    .coords => ((1, 11) 20, (2, 10) 22, (3, 12) 20)!,
     .search => 7,
   }
 }
