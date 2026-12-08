@@ -1,0 +1,72 @@
+module Day07
+
+import @core/String
+import @core/Nat
+import @core/Int
+import @core/Char
+import @core/Debug
+import @core/Option
+import @core/List
+import Lib/Options
+import Lib/Input
+import Lib/Lists
+
+type Line = either{
+  .at (Nat, Nat)!
+  .between (String, String)!
+  .from (String, Int, Int)!
+}
+
+type Parse<a> = (String.Pattern) box [String] Option<a>
+
+def PId: Parse<String> = (.repeat1.one.ascii.upper!)box [s].some s
+def PNumber = .repeat1.one.ascii.digit!
+def PNat: Parse<Nat> = (PNumber) box Nat.FromString
+def Sign = .anyOf *(.str "+", .str "-")
+def PInt: Parse<Int> = (.concat *(Sign, PNumber)) box Int.FromString
+
+
+type Getter = iterative choice {
+  .find => [<a> Parse<a>] (Option<a>) self
+  .done* => !
+}
+
+def Get: [String] Getter = [str: String] begin case {
+  .done* => !
+  .find => [<a> (pat) read] String.FindAndSplit(str, pat).case {
+    .none! => (.none!) loop,
+    .some (_, res, str)! => (read(res)) loop,
+  }   
+}
+
+def Contains = [s: String, search: String] String.Contains(s, .str search)
+
+def Parse: [String] Option<(String) Line> = [s] chan res {
+  let get = Get(s)
+  get.find(PId)[id]
+  if not id is .some id => { res.none! }
+  if {
+    s->Contains("at") => { 
+      get.find(PNat)[x].find(PNat)[y] 
+      if x is .some x and y is .some y => { res.some(id).at(x, y)! }
+    },
+    s->Contains("between") => {
+      get.find(PId)[a].find(PId)[b]
+      if a is .some a and b is .some b => { res.some(id).between(a, b)! }
+    }
+    s->Contains("from") => {
+      get.find(PInt)[x].find(PInt)[y].find(PId)[a]
+      if x is .some x and y is .some y and a is .some a => { res.some(id).from(a, x, y)! }
+    }
+    else => { }
+  }
+  res.none!
+}
+
+def Run = Input.Run(7, box [s] do {
+  s.lines[ls]
+  let instructions = List.FilterMap(ls, box Parse)
+  s.printAll(instructions)
+} in s)
+
+

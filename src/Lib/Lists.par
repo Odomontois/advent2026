@@ -7,17 +7,19 @@ import @core/Debug
 import @core/Nat
 import @core/Map
 import @core/Option
+import @core/String
 import @basic/Console
 
 export {
   // Split list at a predicate
+
   dec SplitAt: [<a: share> List<a>, box [a] Bool] List<List<a>>
   dec GroupByKey: [<a: data, b: share> List<(a) b>] List<(a) List<b>>
   dec Fill: [Nat, <a> box a] List<a>
   dec Append: [<a> List<a>, List<a>] List<a>
   dec FindFilter: [<a: drop> List<a>, <b> box [a] Option<b>] Option<b>
   dec Chunks: [<a> List<a>, Nat] List<List<a>>
-  dec PrintAll: [Console, <a: data> List<a>] Console 
+  dec PrintAll: [Console, <a: data> List<a>] Console
 }
 
 
