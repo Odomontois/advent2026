@@ -9,10 +9,12 @@ import @core/Map
 import @core/BoxMap
 import @core/Debug
 import @core/Int
+import @basic/Console
 import Lib/Input
 import Lib/Options
 import Lib/Lists
 import Lib/Pairs
+import Lib/Rat
 
 type Conn = (Nat) List<Nat>
 type Conns = BoxMap<Nat, List<Nat>>
@@ -99,6 +101,56 @@ def Corners: [List<Conn>] Option<Grid> =
   return <> dists
 }
 
+def Dummy: Vec = ((0) 1, (0) 1)!
+
+def Vec: [Grid, Nat, Nat] Vec = [(_) map, i, j] chan ret {
+    if not map.get(i) is .some p1 => { ret <> Dummy}
+    if not map.get(j) is .some p2 => { ret <> Dummy }
+    ret <> Diff(p1, p2)
+}
+
+def Diff: [(Nat) Nat, (Nat) Nat] Vec = [(x1) y1, (x2) y2] ((x2 - x1) 1, (y2 - y1) 1)!
+
+type Vec = (Rat, Rat)!
+type Matrix = (Vec, Vec)!
+
+def VectorTimes : [Vec, Rat] Vec = [v, k] Pairs.Map2N(v, box [x] Rat.Times(x, k))
+
+def MatrixTimes : [Matrix, Rat] Matrix = [m, k] Pairs.Map2N(m, box[v] VectorTimes(v, k))
+
+def Invert: [Matrix] Matrix = [((a, b)!, (c, d)!)!]
+    let dd: Rat = Rat.Times(a, d) -> Rat.Minus(Rat.Times(b, c))
+    in MatrixTimes(((d, b->Rat.Neg)!, (c->Rat.Neg, a)!)! , Rat.Recip(dd))
+
+def Transpose: [Matrix] Matrix = [((a, b)!, (c, d)!)!] ((a, c)!, (b, d)!)!
+
+def VectorMul: [Vec, Vec] Rat = [(x1, x2)!, (y1, y2)!] Rat.Times(x1, y1)->Rat.Plus(Rat.Times(x2, y2))
+def MVMul : [Matrix, Vec] Vec = [m, v]  let (m1, m2)! = Transpose(m) in (VectorMul(m1, v), VectorMul(m2, v))!
+def MatrixMul: [Matrix, Matrix] Matrix = [m, (v1, v2)!] (MVMul(m, v1), MVMul(m, v2))!
+
+def GetHorizontal: [Vec, Vec, Vec, Vec] Vec = [v1, v2, u1, u2]
+    //v11 x1 + v12 x2 = u11
+    //v21 x1 + v22 x2 = u21
+    //v11 y1 + v12 y2 = u12
+    //v21 y1 + v22 y2 = u22   
+    Dummy
+
+def CalcShift: [Console, Grid, Search] (Matrix) Console = [console, grid, search] chan ret {
+    let ((i1) p1, (i2) p2, (i3) p3)! =  search.coords
+    let v12 = Vec(grid, i1, i2)
+    let v13 = Vec(grid, i1, i3)
+
+    let u12 = Diff(p1, p2)
+    let u13 = Diff(p1, p3)
+    let m = (v12, v13)!
+    let invert = Invert(m)
+    console.print(`matrix is #{m} invert is #{invert}`)
+    let invert11 = Invert(invert)
+    console.print(`double invert is #{invert11}`)
+    console.print(`mul is #{MatrixMul(invert, m)}`)
+    ret((Dummy, Dummy)!) <> console
+}
+
 
 def Case: Input.Case = [console, ls, c] chan ret {
     let conns = ls->List.FilterMap(box Parse)->TwoWay
@@ -106,23 +158,25 @@ def Case: Input.Case = [console, ls, c] chan ret {
     let center = dists.list->List.Find(box [(k, x) y] x * 2 == width and y * 2 == width)
     if not center is .some (center) _ => { console.print("center not found") ret <> console }
     console.print(`center is #{center}`)
-    if c is .full! => {ret <> console}
-    console.print(`#{width} #{dists.list}`)
+    // if c is .full! => {ret <> console}
+    // console.print(`#{width} #{dists.list}`)
+    console->CalcShift((width) dists, Search(c))[shift]
     ret <> console
 } 
 
+type SearchPoint = (Nat, Nat) Nat
 type Search = box choice {
-  .coords => List<(Nat, Nat) Nat>
+  .coords => (SearchPoint, SearchPoint, SearchPoint)!
   .search => Nat
 }
 
 def Search: [Input.Input] Search = [input] input.case {
   .full! => box case {
-    .coords => *((1, 47) 30, (2, 29) 59, (3, 56) 35),
+    .coords => ((1, 47) 30, (2, 29) 59, (3, 56) 35)!,
     .search => 2026,
   },
   .sample! => box case {
-    .coords => *((1, 11) 20, (2, 10) 200, (3, 12) 20),
+    .coords => ((1, 11) 20, (2, 10) 200, (3, 12) 20)!,
     .search => 7,
   }
 }

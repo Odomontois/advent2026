@@ -3,7 +3,9 @@ module Pairs
 export {
   dec First: [<a, b: drop> (a) b] a
   dec Tail: [<a: drop, b> (a) b] b
+  dec Map2N: [<a> (a, a)!, <b> box [a] b] (b, b)!
 }
 
 def First = [<a, b: drop> (a) _] a
 def Tail = [<a: drop, b> (_) b] b
+def Map2N = [<a> (x, y)!, <b> f] (f(x), f(y))!
