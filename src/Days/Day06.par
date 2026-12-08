@@ -76,11 +76,6 @@ def Mark: [Conns, Nat] Map<Nat, Nat> = [conns, start] do {
 
 type Grid = (Nat) BoxMap<Nat, (Nat) Nat>
 
-
-// du = x + y
-// dd = width - y + x
-// x = (du + dd - width) / 2
-//y = (du - dd + width ) / 2
 def Calc: [Nat, Nat, Nat] (Nat) Nat = 
 let nn = box [x: Int] Nat.Max(0, x) / 2
 in [width, du, dd] (nn(du + dd - width)) nn(du - dd + width) 
@@ -130,18 +125,12 @@ def VectorMul: [Vec, Vec] Rat = [(x1, x2)!, (y1, y2)!] Rat.Times(x1, y1)->Rat.Pl
 def MVMul : [Matrix, Vec] Vec = [m, v]  let (m1, m2)! = Transpose(m) in (VectorMul(m1, v), VectorMul(m2, v))!
 def MatrixMul: [Matrix, Matrix] Matrix = [m, (v1, v2)!] (MVMul(m, v1), MVMul(m, v2))!
 
-def GetHorizontal: [Vec, Vec, Vec, Vec] Vec = [v1, v2, u1, u2]
-    //v11 x1 + v12 x2 = u11
-    //v21 x1 + v22 x2 = u21
-    //v11 y1 + v12 y2 = u12
-    //v21 y1 + v22 y2 = u22   
-    Dummy
 
-def CalcShift: [Console, Grid, Search] (Vec) Console = [console, grid, search] chan ret {
-    let ((i1) p1, (i2) p2, (i3) p3)! =  search.coords
-    let v12 = Vec(grid, i1, i2)
-    let v13 = Vec(grid, i1, i3)
-    let v1t = Vec(grid, i1, search.search)
+def CalcShift: [Console, Grid, Search] Console = [console, grid, search] do {
+    let (p1, p2, p3)! =  search.coords
+    let v12 = Vec(grid, 1, 2)
+    let v13 = Vec(grid, 1, 3)
+    let v1t = Vec(grid, 1, search.search)
 
     let u12 = Diff(p1, p2)
     let u13 = Diff(p1, p3)
@@ -155,15 +144,10 @@ def CalcShift: [Console, Grid, Search] (Vec) Console = [console, grid, search] c
     let p1v: Vec = let (a) b = p1 in ((a)1, (b) 1)!
     let res = VecPlus(p1v, ut)
 
-    
-
     console.print(`proj is #{proj}`)
+
     console.print(`result is #{res}`)
-    // let invert11 = Invert(invert)
-    // console.print(`double invert is #{invert11}`)
-    // console.print(`mul is #{MatrixMul(invert, m)}`)
-    ret(Dummy) <> console
-}
+} in console
 
 
 def Case: Input.Case = [console, ls, c] chan ret {
@@ -172,13 +156,11 @@ def Case: Input.Case = [console, ls, c] chan ret {
     let center = dists.list->List.Find(box [(k, x) y] x * 2 == width and y * 2 == width)
     if not center is .some (center) _ => { console.print("center not found") ret <> console }
     console.print(`center is #{center}`)
-    // if c is .full! => {ret <> console}
-    // console.print(`#{width} #{dists.list}`)
-    console->CalcShift((width) dists, Search(c))[shift]
+    console->CalcShift((width) dists, Search(c))
     ret <> console
 } 
 
-type SearchPoint = (Nat, Nat) Nat
+type SearchPoint = (Nat) Nat
 type Search = box choice {
   .coords => (SearchPoint, SearchPoint, SearchPoint)!
   .search => Nat
@@ -186,11 +168,11 @@ type Search = box choice {
 
 def Search: [Input.Input] Search = [input] input.case {
   .full! => box case {
-    .coords => ((1, 47) 30, (2, 29) 59, (3, 56) 35)!,
+    .coords => ((47) 30, (29) 59, (56) 35)!,
     .search => 2026,
   },
   .sample! => box case {
-    .coords => ((1, 11) 20, (2, 10) 22, (3, 12) 20)!,
+    .coords => ((11) 20, (10) 22, (12) 20)!,
     .search => 7,
   }
 }
