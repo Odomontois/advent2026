@@ -6,6 +6,7 @@ import @core/BoxMap
 import @core/Nat
 import @core/Int
 import @core/Char
+import @core/Debug
 
 import Lib/Input
 import Lib/Lists
@@ -16,24 +17,43 @@ import Lib/Options
 def Suffix = [s: String] 
   if { String.FindAndSplit(s, .str ": ") is .some (_, _, s)! => s, else => ""}
 
-def Build: [String, Nat] (Nat) box [Nat, Nat] String = [seed, count] do {
-  let sm = seed->String.Chars->List.Enumerate->BoxMap.FromList
+
+def TriSum: [Nat] Nat = [n] {n * {n + 1}} / 2
+
+def Search: [Int] Nat = [i]
+  let (low) high = (0) 1000_000_000 in
+  Nat.RepeatLazy(100).begin.case{
+    .end! => {high},
+    .step iter => {
+      let mid = {high + low} / 2 in
+      let ms = TriSum(mid) in
+      if {
+        high == low + 1 => {high},
+        i > ms => {let low = mid in iter.next.loop},
+        else => {let high = mid in iter.next.loop},
+      }
+    }
+  }
+
+def Build: [String, Nat] box [Int, Int] String = [seed, count] do {
+  let sm = seed->String.Chars->List.Enumerate->List.Map(box [(i) x] let i: Int = i in (i) x)->BoxMap.FromList
   let n = String.Length(seed)
-  let f = box [i: Nat] sm.get(i)->Options.OrElse(".")
-  let k = 0
+  let f = box [i: Int] sm.get(i)->Options.OrElse(".")
   Nat.Repeat(count).begin.case {
     .end! => {}
     .step next => {
-      let f = box [i: Nat] if { i < n  => f(i), else => 
-        let d = 2 * k - {i - n} in
-        if {d < 0 => "?", else => f(Int.Abs(d))}
-      }
-      n += k + 1
-      k += 1 
+      let f = box [i: Int] if { 
+        i < n  => sm.get(i)->Options.OrElse("."), 
+        else => 
+          let i = i - n + 1 in 
+          let k = Search(i) in
+          let j = TriSum(k) - i in
+          f(k - 1 + j)
+        }
       next.loop
     }
   }
-} in (n) box [start, length] Nat.Range(start , start + length )->List.Map(f)->String.Concat
+} in box [start, length] Int.Range(start , start + length )->List.Map(f)->String.Concat
 
 def Run = Input.Run(8, box [s] chan ret {
   s.current[c]
@@ -42,9 +62,11 @@ def Run = Input.Run(8, box [s] chan ret {
   start->Parse.Nat
   length->Parse.Nat
   s.print(`${seed} #{start} - #{length}`)
-  let (amount) gen = Build(seed, 60)
-  s.print(`build up to length #{amount}`)
-  // s.print(gen(0, 20))
-  s.print(gen(Nat.Max(0, start - 1), length))
+  let gen = Build(seed, 10)
+  s.print(gen(0, 20))
+  s.print(`#{Search(1)} #{TriSum(1) - 1}`)
+  s.print(gen(start - 1, length))
+  let add = 100_000_000_000_000
+  s.print(gen(add + start - 1, length))
   ret <> s
 })
