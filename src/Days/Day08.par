@@ -1,0 +1,50 @@
+module Day08
+
+import @core/String
+import @core/List
+import @core/BoxMap
+import @core/Nat
+import @core/Int
+import @core/Char
+
+import Lib/Input
+import Lib/Lists
+import Lib/Parse
+import Lib/Options
+
+
+def Suffix = [s: String] 
+  if { String.FindAndSplit(s, .str ": ") is .some (_, _, s)! => s, else => ""}
+
+def Build: [String, Nat] (Nat) box [Nat, Nat] String = [seed, count] do {
+  let sm = seed->String.Chars->List.Enumerate->BoxMap.FromList
+  let n = String.Length(seed)
+  let f = box [i: Nat] sm.get(i)->Options.OrElse(".")
+  let k = 0
+  Nat.Repeat(count).begin.case {
+    .end! => {}
+    .step next => {
+      let f = box [i: Nat] if { i < n  => f(i), else => 
+        let d = 2 * k - {i - n} in
+        if {d < 0 => "?", else => f(Int.Abs(d))}
+      }
+      n += k + 1
+      k += 1 
+      next.loop
+    }
+  }
+} in (n) box [start, length] Nat.Range(start , start + length )->List.Map(f)->String.Concat
+
+def Run = Input.Run(8, box [s] chan ret {
+  s.current[c]
+  s.lines[ls]
+  ls->List.Map(box Suffix)->Lists.Unpack("").get[seed].get[start].get[length]
+  start->Parse.Nat
+  length->Parse.Nat
+  s.print(`${seed} #{start} - #{length}`)
+  let (amount) gen = Build(seed, 60)
+  s.print(`build up to length #{amount}`)
+  // s.print(gen(0, 20))
+  s.print(gen(Nat.Max(0, start - 1), length))
+  ret <> s
+})

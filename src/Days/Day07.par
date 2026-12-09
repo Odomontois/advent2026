@@ -167,9 +167,8 @@ def FindAll: [SearchMap] BoxMap<String, (Int) Int> = [m] chan ret {
     }
 }
 
-def Run = Input.Run(7, box [s] chan ret {
+def Run = Input.Run(7, box [s] do {
   s.current[c]
-//   if c is .full! => {ret <> s} 
   s.lines[ls]
 
   let instructions = List.FilterMap(ls, box Parse)->List.FlatMap(box Expand)
@@ -179,15 +178,12 @@ def Run = Input.Run(7, box [s] chan ret {
   if sms != ll => { s.print(`THERE ARE MORE #{ll - sms} additional INSTRUCTIONS!!!!!`)}
   let res = searchMap->FindAll
   let report = box [st: Input.State, id: String]
-    res.get(id).case {.none! => st.print(`#{id} was not found?`), .some (x) y => st.print(`found #{id} at #{x}, #{y}!`)} 
+    res.get(id).case {
+        .none! => st.print(`#{id} was not found?`), 
+        .some (x) y => st.print(`found #{id} at #{x}, #{y}!`)
+    } 
   s->report("SHOVEL")
   s->report("X")
-//   let (searchMap) p = Search(searchMap, "SHOVEL") 
-//   // s.printAll(instructions)
-//   s -> report("shovel", p)
-//   let (searchMap) p = Search(searchMap, "X")
-//   s -> report("X", p)
- ret <> s
-})
+} in s)
 
 

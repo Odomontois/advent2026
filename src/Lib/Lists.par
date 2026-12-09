@@ -20,6 +20,7 @@ export {
   dec FindFilter: [<a: drop> List<a>, <b> box [a] Option<b>] Option<b>
   dec Chunks: [<a> List<a>, Nat] List<List<a>>
   dec PrintAll: [Console, <a: data> List<a>] Console
+  dec Unpack: [<a: share> List<a>, a] iterative choice { .get => (a) self, .drop* => List<a> } 
 }
 
 
@@ -97,3 +98,11 @@ def Chunks = [<a> xs, n] chan yield {
   
 def PrintAll = [console, <a: data> ls] 
   do { ls.begin.case{.end! => {}, .item(l) rest => {console.print(`#{l}`) rest.loop} } } in console
+
+def Unpack = [<a: share> ls, ba] begin case { 
+    .get => ls.case {
+      .end! => (ba) { let ls = .end! in loop },  
+      .item (a) ls => (a) loop 
+    }
+    .drop* => ls   
+}
