@@ -1,0 +1,19 @@
+module Conv
+
+import @core/Nat as N
+import @core/Int as I
+import @core/String 
+
+import Lib/Options
+
+export {
+  dec StrNat: [String] N
+  dec StrInt: [String] I
+  dec NatInt: [N] I
+  dec IntNat: [I] N
+}
+
+def StrNat = [s] N.FromString(s)->Options.OrElse(0)
+def StrInt = [s] I.FromString(s)->Options.OrElse(0)
+def NatInt = [n] n
+def IntNat = I.Abs

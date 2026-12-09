@@ -10,8 +10,9 @@ import @core/Debug
 
 import Lib/Input
 import Lib/Lists
-import Lib/Parse
+import Lib/Conv
 import Lib/Options
+import Lib/Pairs
 
 
 def Suffix = [s: String] 
@@ -35,34 +36,33 @@ def Search: [Int] Nat = [i]
     }
   }
 
-def Build: [String, Nat] box [Int, Int] String = [seed, count] do {
-  let sm = seed->String.Chars->List.Enumerate->List.Map(box [(i) x] let i: Int = i in (i) x)->BoxMap.FromList
+def Build: [String] box [Int, Int] String = [seed] do {
+  let sm = seed->String.Chars->List.Enumerate->List.Map(box [(i) x] (Conv.NatInt(i)) x)->BoxMap.FromList
   let n = String.Length(seed)
-  let f = box [i: Int] sm.get(i)->Options.OrElse(".")
-  Nat.Repeat(count).begin.case {
-    .end! => {}
-    .step next => {
-      let f = box [i: Int] if { 
-        i < n  => sm.get(i)->Options.OrElse("."), 
-        else => 
-          let i = i - n + 1 in 
-          let k = Search(i) in
-          let j = TriSum(k) - i in
-          f(k - 1 + j)
-        }
-      next.loop
-    }
-  }
-} in box [start, length] Int.Range(start , start + length )->List.Map(f)->String.Concat
+  let f: box [Int] Char = box [i]
+    Nat.RepeatLazy(100).begin.case {
+      .end! => {"."},
+      .step iter => 
+        if { 
+          i < n  => sm.get(i)->Options.OrElse("."), 
+          else => 
+            let i = i - n + 1 in 
+            let k = Search(i) in
+            let j = TriSum(k) - i in
+            let i = k - 1 + j in
+            iter.next.loop
+          } 
+      }
+} in box [start, length] Int.Range(start , start + length)->List.Map(f)->String.Concat
 
 def Run = Input.Run(8, box [s] chan ret {
   s.current[c]
   s.lines[ls]
   ls->List.Map(box Suffix)->Lists.Unpack("").get[seed].get[start].get[length]
-  start->Parse.Nat
-  length->Parse.Nat
+  start->Conv.StrNat
+  length->Conv.StrNat
   s.print(`${seed} #{start} - #{length}`)
-  let gen = Build(seed, 10)
+  let gen = Build(seed)
   s.print(gen(0, 20))
   s.print(`#{Search(1)} #{TriSum(1) - 1}`)
   s.print(gen(start - 1, length))

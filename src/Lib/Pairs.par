@@ -5,9 +5,13 @@ export {
   dec Tail: [<a: drop, b> (a) b] b
   dec Map2N: [<a> (a, a)!, <b> box [a] b] (b, b)!
   dec Swap : [<a, b> (a) b] (b) a
+  dec MapFirst: [<a, c> [a] c, type b, (a) b] (c) b
+  dec MapSecond: [<b, c> [b] c, <a> (a) b] (a) c
 }
 
 def First = [<a, b: drop> (a) _] a
 def Tail = [<a: drop, b> (_) b] b
 def Map2N = [<a> (x, y)!, <b> f] (f(x), f(y))!
 def Swap = [<a, b> (a) b] (b) a
+def MapSecond = [<b, c> f, <a> (a) b] (a) f(b)
+def MapFirst = [<a, c> f, type b, (a) b] (f(a)) b
