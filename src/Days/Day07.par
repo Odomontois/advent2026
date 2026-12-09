@@ -8,14 +8,18 @@ import @core/Debug
 import @core/Option
 import @core/List
 import @core/Map
+import @core/BoxMap
 
 import Lib/Options
 import Lib/Input
 import Lib/Lists
+import Lib/Queue
+
+type Location = either {.between!, .forward!}
 
 type Line = either{
-  .at (Nat, Nat)!
-  .between (String, String)!
+  .at (Int, Int)!
+  .line (String, String, Location)!
   .from (String, Int, Int)!
 }
 
@@ -54,7 +58,7 @@ def Parse: [String] Option<(String) Line> = [s] chan res {
     },
     s->Contains("between") => {
       get.find(PId)[a].find(PId)[b]
-      if a is .some a and b is .some b => { res.some(id).between(a, b)! }
+      if a is .some a and b is .some b => { res.some(id).line(a, b, .between!)! }
     }
     s->Contains("from") => {
       get.find(PInt)[x].find(PInt)[y].find(PId)[a]
@@ -65,73 +69,125 @@ def Parse: [String] Option<(String) Line> = [s] chan res {
   res.none!
 }
 
-
+def Expand : [(String) Line] List<(String) Line> = [c]
+    let (id) l = c in
+    .item(c) l.case {
+        .at _ => *(),
+        .from (id1, x, y)! => *((id1) .from (id, 0-x, 0-y)!),
+        .line (id1, id2, pos)! => pos.case {
+            .between! => *((id1) .line (id, id2, .forward!)!, (id2) .line(id, id1, .forward!)!),
+            .forward! => *()//don't care
+        }
+    }
 
 type SearchMap = Map<String, List<Line>>
-def Search: [SearchMap, String] (SearchMap) Option<(Nat, Nat)!> =  
-  [m, id] 
-       let (n) m = m.size in
-       let ix = 0 in
-       Nat.RepeatLazy(n).begin@r.case {
-          .end! => do { Debug.Log(`it #{ix}: end of iteration!!!!`)  } in (m) .none!,
-          .step iter => chan ret {
-            ix += 1
-            m.entry(id)[insts].put(.end!) 
-            if insts is .some l and l is .end! => { Debug.Log(`it #{ix}: loop at #{id}`) }
-            if insts is .none! => { Debug.Log(`it #{ix}: not found #{id}`) }
-            insts->Options.OrElse(.end!)
-            let oldId = id 
-            insts.begin@l.case {
-              .end! =>  {  
-                Debug.Log(`it #{ix}: search for #{id} exhausted`)
-                ret(m).none!  
-              }
-              .item (inst) insts => {
-                inst.case {
-                  .at p => { let res = p },
-                  .from(id1, dx, dy)! =>{
-                      let id = id1
-                      let (m) p1 = iter.next.loop@r
-                      if not p1 is .some (x1, y1)! => {insts.loop@l}
-                      let x = x1 + dx
-                      let y = y1 + dy
-                      if x < 0 or y < 0 => { Debug.Log(`negative coordinates: ${oldId} #{x} #{y}`) }
-                      let res = (Nat.Max(0, x), Nat.Max(0, y))!
-                  },
-                  .between(id1, id2)! => {
-                    let id = id1
-                    let (m) p1 = iter.next.loop@r
-                    if not p1 is .some (x1, y1)! => {insts.loop@l}
-                    let id = id2
-                    let (m) p2 = iter.next.loop@r
-                    if not p2 is .some (x2, y2)! => {insts.loop@l}
-                    let xx = x1 + x2
-                    let yy = y1 + y2
-                    if Nat.Mod(xx, 2) != 0 or Nat.Mod(yy, 2) != 0 => {Debug.Log(`odd coordinates: ${oldId} #{xx} #{yy}`)}
-                    let res = (xx / 2, yy / 2)!
-                } 
-              }
-              m.entry(id)[_].put(.item(.at res).end!)  
-              ret(m).some <> res
-            }
-          }
-       }
-       }
 
-def Run = Input.Run(7, box [s] do {
+def Deps: [Line] List<String> = [l] l.case {
+    .at _ => *(),
+    .from (p) _ => *(p),
+    .line (p1, p2) _ => *(p1, p2)
+}
+
+def FindAll: [SearchMap] BoxMap<String, (Int) Int> = [m] chan ret {
+    let elems = m.list
+    let filterAt = box [id: String] box [i: Line] if {i is .at (x, y)! => .some (id, x) y, else => .none!}
+    let res = elems->List.FlatMap(box [(id) l] l->List.FilterMap(filterAt(id)))
+    let next: Queue<(String) Line> = Queue.FromList(res-> List.Map(box [(id, x) y] let l: Line = .at (x, y)! in (id) l))
+    res->BoxMap.FromList
+    let flat = elems->List.FlatMap(box [(id) l] l->List.Map(box [i] (id) i)->List.Filter(box [(_) i] not i is .at _))
+    let total = List.Length(flat)
+    let deps = flat->List.FlatMap(box [(id) i] i->Deps->List.Map(box [idd] (idd, id) i))->Lists.GroupByKey->Map.FromList
+    let readiness = flat->List.Map(box [(id) i] ((id) i) {i->Deps->List.Length - 0})->Map.FromList
+    let m = Map.FromList(elems)
+    let ix = 0
+    Nat.RepeatLazy(total).begin.case {
+        .end! => { Debug.Log("ITERATION STOPPED!!!") ret <> res }
+        .step iter => {
+            ix += 1
+            iter.next
+            next.pop[r]
+            if not r is .some (id) l => { 
+                Debug.Log(`STOPPED after #{ix} iterations`)
+                readiness.size[sz]
+                Debug.Log(`unhandled deps: #{sz}`)
+                ret <> res 
+            }
+            l.case {
+                .at (x, y)! => {
+                    deps.entry(id)[ds].delete
+                    if not ds is .some ds => { iter.loop }
+                    ds.begin@dep.case {
+                        .end! => {}
+                        .item(dep) ds => {
+                            let (idd) _ = dep
+                            readiness.entry(dep)[count] 
+                            if not res.get(idd) is .none! => {
+                                readiness.delete
+                                ds.loop@dep
+                            }
+                            count->Options.OrElse(0)
+                            if {
+                                count <= 1 => {
+                                    readiness.delete
+                                    next.push(dep)
+                                }
+                                else => {
+                                    readiness.put(count - 1)
+                                }
+                            }
+                            ds.loop@dep 
+                        }
+                    }
+                    iter.loop
+                }
+                .from (id1, dx, dy)! => {
+                    if not res.get(id1) is .some (x) y => { iter.loop }
+                    x += dx
+                    y += dy
+                }
+                .line (id1, id2, loc)! => {
+                    if not res.get(id1) is .some (x1) y1 => {iter.loop}
+                    if not res.get(id2) is .some (x2) y2 => {iter.loop}
+                    loc.case {
+                        .between! => {
+                            let x = {x1 + x2} / 2
+                            let y = {y1 + y2} / 2
+                        }
+                        .forward! => {
+                            let x = 2 * x1 - x2
+                            let y = 2 * y1 - y2
+                        }
+                    }
+                }
+            }
+            res.put(id, (x) y)
+            next.push((id) .at (x, y)!)
+            iter.loop       
+        }
+    }
+}
+
+def Run = Input.Run(7, box [s] chan ret {
+  s.current[c]
+//   if c is .full! => {ret <> s} 
   s.lines[ls]
-  let report = box [st: Input.State, id: String,  res: Option<(Nat, Nat)!>]
-    res.case {.none! => st.print(`#{id} was not found?`), .some (x, y)! => st.print(`found #{id} at #{x}, #{y}!`)} 
-  let instructions = List.FilterMap(ls, box Parse)
+
+  let instructions = List.FilterMap(ls, box Parse)->List.FlatMap(box Expand)
   let searchMap = Lists.GroupByKey(instructions) -> Map.FromList
   searchMap.size[sms]
   let ll = List.Length(instructions) 
   if sms != ll => { s.print(`THERE ARE MORE #{ll - sms} additional INSTRUCTIONS!!!!!`)}
-  let (searchMap) p = Search(searchMap, "SHOVEL") 
-  // s.printAll(instructions)
-  s -> report("shovel", p)
-  let (searchMap) p = Search(searchMap, "X")
-  s -> report("X", p)
-} in s)
+  let res = searchMap->FindAll
+  let report = box [st: Input.State, id: String]
+    res.get(id).case {.none! => st.print(`#{id} was not found?`), .some (x) y => st.print(`found #{id} at #{x}, #{y}!`)} 
+  s->report("SHOVEL")
+  s->report("X")
+//   let (searchMap) p = Search(searchMap, "SHOVEL") 
+//   // s.printAll(instructions)
+//   s -> report("shovel", p)
+//   let (searchMap) p = Search(searchMap, "X")
+//   s -> report("X", p)
+ ret <> s
+})
 
 
