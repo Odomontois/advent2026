@@ -1,0 +1,33 @@
+module Queue
+
+import @core/Option
+import @core/List
+
+export {
+  type Queue<a> = iterative choice {
+    .pop => (Option<a>) self
+    .push(a) => self
+    .remainder* => List<a>
+  }
+  
+  dec FromList: [<a> List<a>] Queue<a>
+  dec Empty: [type a] Queue<a>
+}
+
+def Empty = [type a] let empty: List<a> = .end! in FromList(empty)
+
+def FromList = [<a> cur] 
+  let next = List.Builder(type a) in
+  begin case {
+    .pop => do {
+      if cur is .end! => {
+        let cur = next.build 
+        let next = List.Builder(type a)
+      }
+    } in cur.case{
+      .item(a) cur => (.some a) loop
+      .end! => let cur = .end! in (.none!) loop
+    }
+    .push(a) => do {next.add(a)} in loop,
+    .remainder* => List.Concat(*(cur, next.build)),
+  }
