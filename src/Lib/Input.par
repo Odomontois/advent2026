@@ -17,8 +17,12 @@ export {
   dec Lines: [Bytes] List<String>
   // Single Input case handler
   type Case = [Console, List<String>, Input] Console
+
+  type CaseP<a> = [Console, List<String>, Input, a] (a) Console
   // Read and handle each input case
   dec ForInput: [Nat, box Case] !
+
+  dec ForInputP: [Nat, <a> a, box CaseP<a>] a
   // Type of input case
   type Input = either {
       .full!
@@ -30,7 +34,8 @@ export {
       .printAll(<a: data> List<a>) => self
       .lines => (List<String>) self,
       .current => (Input) self,
-      .stop* => Console
+      .skipFull => self,
+      .stop* => (Bool) Console
   }
 
   type Solution = box [State] State
@@ -59,32 +64,41 @@ def Name = [input: Input] input.case {
   .sample! => "Sample",
 }
 
-def ForInput = [n, f] do {
+def ForInput = [n, f] ForInputP(n, !, box [c, ls, i, !] (!) f(c, ls, i))
+
+def ForInputP = [n, <a> a, f] do {
    let console = Console.Open 
    let vals: List<Input> = *(.sample!, .full!) 
    let split = ""
 } in vals.begin.case {
   .item (input) rest => 
     Read(n, input).case {
-        .err e => do { console.print(e) } in !,
+        .err e => do { console.print(e) } in a,
         .ok lines =>  do {
           if { 
             split != "" => { console.print(split) },
             else => { let split = Nat.Range(0, 10)->List.Map(box [_] "-")->String.Concat }
           }
           console.print(`===[${Name(input)}]===`)
-          console -> f(lines, input)
+          console -> f(lines, input, a)[a]
         } in rest.loop
       },
-  .end! => !
+  .end! => a
 }
 
-def Run = [n, sol] ForInput (n, box [console, lines, inp]
-  sol(begin case {
-      .current => (inp) loop,
-      .lines => (lines) loop,
-      .printAll => [<a: data> all] do {console->Lists.PrintAll(all)} in loop
-      .print => [str] do {console.print(str)} in loop,
-      .stop* => console,
-  }).stop)
 
+def Run = [n, sol] do {
+let skipFull: Bool = .false!
+ForInputP(n, skipFull, box [console, lines, inp, skipFull]
+  if {
+    skipFull and inp is .full! => do{ console.print("<<<skipped>>>") } in (skipFull) console,
+    else =>  sol(begin case {
+        .current => (inp) loop,
+        .lines => (lines) loop,
+        .printAll => [<a: data> all] do {console->Lists.PrintAll(all)} in loop
+        .skipFull => let skipFull = .true! in loop
+        .print => [str] do {console.print(str)} in loop,
+        .stop* => (skipFull) console,
+    }).stop
+  })
+} in !

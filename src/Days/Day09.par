@@ -1,0 +1,15 @@
+module Day09
+
+import @core/Nat
+import @core/String
+import @core/List
+import @core/Option
+
+import Lib/Input
+import Lib/Lists
+import Lib/Options
+
+def Run = Input.Run(9, box [s] do {
+  s.skipFull
+  s.print("Hello")
+} in s)
