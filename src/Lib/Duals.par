@@ -1,0 +1,11 @@
+module Duals
+
+export {
+  dec Contra: [<a, b> [a] b, dual b] dual a 
+  type FreeA<a, b> = either {
+    .pure a
+    .lift b
+  }
+}
+
+def Contra = [<a, b> f, db] chan a { db <> f(a) }

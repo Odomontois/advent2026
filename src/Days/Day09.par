@@ -8,8 +8,17 @@ import @core/Option
 import Lib/Input
 import Lib/Lists
 import Lib/Options
+import Lib/Duals
+
+import Days/Day09/Dir
 
 def Run = Input.Run(9, box [s] do {
   s.skipFull
-  s.print("Hello")
+  s.lines[ls]
+  ls->Lists.SplitOn("")->List.Enumerate
+  let x: Dir.Side = .up!
+  // s->List.ForEach(ls, box [s, (i) ll] do {s.print(`item #{i}`) s.printAll(ll) s.print("")} in s)
+  let xs: List<Dir.P<Nat>> = *(.up 1, .left 2)
+  let ys = List.Map(xs, box [x] Dir.SMap(x, [i] `#{i * 2}`))
+  s.printAll(ys)
 } in s)

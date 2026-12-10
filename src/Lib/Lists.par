@@ -14,6 +14,7 @@ export {
   // Split list at a predicate
 
   dec SplitAt: [<a: share> List<a>, box [a] Bool] List<List<a>>
+  dec SplitOn: [<a: data> List<a>, a] List<List<a>>
   dec GroupByKey: [<a: data, b: share> List<(a) b>] List<(a) List<b>>
   dec Fill: [Nat, <a> box a] List<a>
   dec Append: [<a> List<a>, List<a>] List<a>
@@ -34,6 +35,8 @@ def SplitAt = [<a: share> lst, pred]
       else => let cur = .item(a) cur in rest.loop
     }
   }
+
+def SplitOn = [<a: data> lst, el] SplitAt(lst, box [l] l == el)
 
 def TestSplitAt: [Test]! = [test] do{
   let validate = box [xs: List<Nat>, expected: List<List<Nat>>] 
