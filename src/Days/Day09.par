@@ -1,24 +1,150 @@
 module Day09
 
 import @core/Nat
+import @core/Int
 import @core/String
 import @core/List
 import @core/Option
+import @core/Bool
+import @core/Char
+import @core/Map
+import @core/Debug
+import @core/BoxMap
 
 import Lib/Input
 import Lib/Lists
 import Lib/Options
-import Lib/Duals
+import Lib/Queue
+import Lib/Pairs
+import Lib/Conv
+
 
 import Days/Day09/Dir
 
+def Chars: Dir<String> = case {
+  .up => "LJ|",
+  .down => "F7|",
+  .left => "J7-",
+  .right => "FL-",
+}
+
+def Shift: Dir<(Int) Int> = case {
+  .up => (-1) 0,
+  .down => (1) 0,
+  .left => (0) -1,
+  .right => (0) 1,
+}
+
+def Inverse: Dir<Dir.Side> = case {
+  .up => .down!,
+  .down => .up!,
+  .left => .right!,
+  .right => .left!,
+}
+
+def CharSides: [Char] Dir<Bool> = [c] Dir.Map(Chars, [s] String.Contains(s, .str c))
+def CharSide: [Char, Dir.Side] Bool = [c, d] CharSides(c)->Dir.Get(d)
+
+def Alphabet = "|-F7LJ"
+
+def Solve: [List<String>] List<String> = [ls] do {
+  let width = if { ls is .item(l) _  => String.Length(l), else => 0}
+  let all = String.Chars(Alphabet)
+  let mm = ls->List.Enumerate->List.FlatMap(
+    box [(i) l] l->String.Chars->List.Enumerate->List.Map(box [(j) c]
+      let p : (Int) Int = (i) j in (p) if{
+        c == "." => {all},
+        else => *(c)
+      }
+  ))
+  let q = mm
+    ->List.FilterMap(box [(p) ls] if {Lists.Single(ls) => .some p, else => .none!})
+    ->Queue.FromList
+  mm->Map.FromList
+  mm.size[n]
+  let dirs = Dir.All->List.Map(box [d] box (d) Dir.Get(Inverse, d))
+  Nat.RepeatLazy(n).begin.case {
+    .end! => {Debug.Log("Toooo Early")},
+    .step iter => {
+      q.pop[item]
+      if item is .some (x) y => { 
+        let dd = dirs
+        mm.entry((x) y)[e]
+        if not e is .some e => { Debug.Log("empty shit in queue")  mm.delete iter.next.loop}
+        mm.put(e)
+        if not {e is .item(c) tail and tail is .end!} => {  Debug.Log(`extra shit in queue #{e}`)  iter.next.loop }
+        dd.begin@neigh.case {
+          .end! => {}
+          .item ((s) si) rest => {
+            let (dx) dy = Dir.Get(Shift, s)
+            let nx = x + dx
+            let ny = y + dy
+            mm.entry((nx) ny)[neigh]
+            if not neigh is .some qs => { mm.delete rest.loop@neigh }
+            if Lists.Single(qs) => { mm.put(qs) rest.loop@neigh }
+            qs->List.Filter(box [nc] CharSide(nc, si) == CharSide(c, s))
+            mm.put(qs)
+            if Lists.Single(qs) => { q.push((nx) ny) }
+            rest.loop@neigh
+          }
+        }
+        iter.next.loop
+      }
+    }
+  }
+
+  mm.list
+  mm->List.Map(box [(p) ls] (p) if { ls is .item(c) tail and tail is .end! => c, else => "."})
+  // Debug.Log(mm->List.Map(box [l] `#{l}`)->String.Concat)
+  let res: List<String> = mm->List.Map(box [(_) l] l)
+  let b = List.Builder(type String)
+  let i = 0
+  ls.begin.case { 
+    .end! => {},
+    .item (_) ls => {
+      let rr = List.Take(res, width)->String.Concat
+      let res = List.Drop(res, width)
+      b.add(rr)
+      ls.loop
+    }
+  }
+} in b.build
+
+def Frame = [ls: List<String>]
+  let n = List.First(ls)->Options.OrElse("")->String.Length in
+  let ss = Nat.Range(0, n + 2)->List.Map(box [_] "#")->String.Concat in
+  Lists.Append(.item(ss) ls->List.Map(box [l] `#${l}#`), *(ss))
+
+def CharScore = [c: Char] if {
+  c == "|" => 2,
+  c == "-" => 3,
+  c == "F" => 5,
+  c == "7" => 7,
+  c == "L" => 11,
+  c == "J" => 13,
+  else => 0,
+}
+
+def Score = [ls: List<String>]
+  ls->List.Enumerate->List.FlatMap(box [(i) l] l->String.Chars->List.Enumerate->List.Map(box [(j) c] 
+    CharScore(c) * {i + {j - 1} * 1000}
+  ))->List.Sum
+
 def Run = Input.Run(9, box [s] do {
-  s.skipFull
+  // s.skipFull
   s.lines[ls]
   ls->Lists.SplitOn("")->List.Enumerate
-  let x: Dir.Side = .up!
-  // s->List.ForEach(ls, box [s, (i) ll] do {s.print(`item #{i}`) s.printAll(ll) s.print("")} in s)
-  let xs: List<Dir.P<Nat>> = *(.up 1, .left 2)
-  let ys = List.Map(xs, box [x] Dir.SMap(x, [i] `#{i * 2}`))
-  s.printAll(ys)
+  ls.begin.case {
+    .end! => {}
+    .item ((i) l) rest => {
+      l->Frame
+      s.print(`---[case #{i}]----`)
+      let solved = Solve(l)
+      s.printAll(l)
+      s.print(`***\nscore is #{Score(solved)}\n***`)
+      // s.printAll(solved)
+      rest.loop
+    }
+  }
+  
 } in s)

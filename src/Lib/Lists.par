@@ -22,6 +22,7 @@ export {
   dec Chunks: [<a> List<a>, Nat] List<List<a>>
   dec PrintAll: [Console, <a: data> List<a>] Console
   dec Unpack: [<a: share> List<a>, a] iterative choice { .get => (a) self, .drop* => List<a> } 
+  dec Single: [<a: share> List<a>] Bool
 }
 
 
@@ -109,3 +110,5 @@ def Unpack = [<a: share> ls, ba] begin case {
     }
     .drop* => ls   
 }
+
+def Single = [<a: share> ls] ls is .item (_) tail and tail is .end!

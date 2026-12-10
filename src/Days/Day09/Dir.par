@@ -1,5 +1,6 @@
 module Dir
 
+import @core/List
 import Lib/Duals
 
 export {
@@ -18,6 +19,8 @@ export {
   dec Map: [<a> Dir<a>, <b> [a] b] Dir<b> 
   dec Map2: [<a> Dir<a>, <b> Dir<b>, <c> [a, b] c] Dir<c>
   dec SMap: [<a> P<a>, <b> [a] b] P<b>
+  dec All: List<Side>
+  dec Get: [<a> Dir<a>, Side] a
 }
 
 def Pure = [<a> a] case {
@@ -36,6 +39,16 @@ def FlatMap: [<a> Dir<a>, <b> [a] Dir<b>] Dir<b> =
     .right => f(sa.right).right,
   }
 
+def Reflect: Dir<Side> = case {
+  .up => .up!,
+  .down => .down!,
+  .left => .left!,
+  .right => .right!,
+}
+
+def All = *(.up!, .down!, .left!, .right!)
 def Map = [<a> sa, <b> f] FlatMap(sa, [a] Pure(f(a)))
 def Map2 = [<a> sa, <b> sb, <c> f] FlatMap(sa, [a] Map(sb, [b] f(a, b)))
 def SMap = [<a> psa, <b> f] chan dpsb { Map(dpsb, Duals.Contra(f)) <> psa }
+def Get = [<a> dir, s] chan da { dir <> SMap(s, [!] da) }
+
