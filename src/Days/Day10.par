@@ -53,10 +53,49 @@ def Solve: [(Nat) List<String>] Borrow<Input.State, Nat> = [(n) l, s] do {
   s.print(`sum is #{res}`)
 } in (res) s
 
+def BroadcaseSolve: [(Nat) List<String>] Borrow<Input.State, Nat> = [(n) l, s] do {
+  let m = l->Lists.Chars2D
+  let robots = m->List.Filter(box [(_) c] c == "@")->List.Map(box [(k) _] k)
+  let finish = m->List.Filter(box [(_) c] c == "S")->List.Map(box [(k) _] k)
+  let seen = Map.FromList(*((robots) 0))
+  let q = Queue.FromList(*((robots) 0))
+  m->BoxMap.FromList
+
+  let move: box [Int, Int] box [(Int) Int] (Int) Int = 
+    box[dx, dy] box [(x) y] 
+    let p = (x + dx) { y + dy } in
+    if { m.get(p) is .some c and c != "#" => p, else => (x) y }
+ 
+  let res: Nat = 0
+  Queue.For(q, 10000000000000000000).begin.case{
+    .end l => { if not l is .end! => { Debug.Log( "oops" ) } }
+    .next ((xs) k, q) iter => {
+      k += 1
+      Neighbors(0, 0).begin@ns.case{
+        .end! => {}
+        .neighbor (dx, dy) ns => {
+            let next = List.Map(xs, move(dx, dy))
+            seen.entry(next)[j]
+            if j is .some j => { seen.put(j) ns.loop@ns }
+            seen.put(k)
+            q.push((next) k)
+            if next == finish => { let res = k }
+            ns.loop@ns
+        }
+      }
+      iter(q).loop
+    }
+  }
+  s.print(`case [#{n}]\n result is #{res}`)
+  if res == 0 => { s.print("OOH NO result is zero") }
+} in (res) s
+
 def Run = Input.Run(10, box [s] do {
   // s.skipFull
   s.lines[ls] ls->Lists.SplitOn("")
   s->Lists.MapBorrow(ls->List.Enumerate, type Nat, box Solve)[rs]
   s.print(`product is #{rs->Lists.Product(1)}`)
+  s->Lists.MapBorrow(ls->List.Enumerate, type Nat, box BroadcaseSolve)[rs]
+  s.print(`broadcast product is #{rs->Lists.Product(1)}`)
     
 } in s)
