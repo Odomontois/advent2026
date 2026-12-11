@@ -1,6 +1,7 @@
 module PQueue
 
 import @core/Nat
+import @core/Option
 
 export {
   type PQueue<k, v> = recursive either {
@@ -11,13 +12,26 @@ export {
 
   dec Empty: [type a, type b] PQueue<a, b>
   dec Push: [<k: data, v> PQueue<k, v>, k, v] PQueue<k, v>
+  dec Pop: [<k: data, v: share> PQueue<k, v>] Option<(k, v) PQueue<k, v>>
+  dec Min: [<k: share, v> PQueue<k, v> ] (Option<k>) PQueue<k, v>
 }
 
 dec Push1: [<k: data, v> PQueue<k, v>, k, v] (k) PQueue<k, v>
 dec Swap1: [<k: data, v> PQueue<k, v>, k, v] (k, v) PQueue<k, v>
+type Pop1<k, v> = choice {
+  .keep => PQueue<k, v>
+  .remove => (v) PQueue<k, v>
+}
+dec Pop1: [<k: data, v: share> PQueue<k, v>] Option<(k) Pop1<k, v>>
+dec FinishBranch: [<k, v> PQueue<k, v>, Nat, PQueue<k, v>, Nat, k, v] PQueue<k, v>  
 
 def Empty = [type a, type b] .end!
 
+def FinishBranch = [<k, v> l, ln, r, rn, k, v] 
+  if {
+    ln < rn => .branch(l, ln, r, rn, k) v,
+    else => .branch(r, rn, l, ln, k) v
+  }
 
 def Push1  = [<k: data, v> q, k, v] q.begin.case{
   .end! => (k) .single (k) v,
@@ -27,9 +41,7 @@ def Push1  = [<k: data, v> q, k, v] q.begin.case{
   .branch (left, lsize, right, rsize, k1) v1 => do {
       let (kl) left = left.loop
       if kl < k1 => {let (k1, v1) left = Swap1(left, k1, v1)}
-      lsize += 1
-      if lsize > rsize => {let (left , lsize, right) rsize = (right, rsize, left) lsize }
-  } in (k1) .branch(left, lsize, right, rsize, k1) v1,
+  } in (k1) FinishBranch(left, lsize + 1, right, rsize, k1, v1),
 }
 
 def Swap1 = [<k: data, v> q, k, v] q.case {
@@ -39,3 +51,46 @@ def Swap1 = [<k: data, v> q, k, v] q.case {
 }
 
 def Push = [<k: data, v> q, k, v] let (_) m = Push1(q, k, v) in m
+
+def Min = [<k: share, v> pq] pq.case {
+  .end! => (.none!) .end!,
+  .single(k) v => (.some k) .single (k) v,
+  .branch (l, ls, r, rs, k1) v1 => (.some k1) .branch(l, ls, r, rs, k1) v1,
+}
+
+def Pop = [<k: data, v: share> pq] Pop1(pq)->Option.Map(box [(k) next] (k) next.remove)
+
+def PopKeep = [<k: drop, v> opk : Option<(k) Pop1<k, v>>] opk.case {
+  .none! => .end!
+  .some (k) pq => pq.keep
+}
+
+// dec FinishPop1Single = [<k: data, v> ]  
+
+def Pop1 = [<k: data, v: share> pq]  pq.begin.case {
+  .end! => .none!,
+  .single (k) v => .some (k) case {
+    .keep => .single (k) v,
+    .remove => (v) .end!,
+  }
+  .branch (left, lsize, right, rsize, k) v =>  
+      let left = left.loop in
+      let right = right.loop in
+      .some (k) case {
+        .keep => .branch(PopKeep(left), lsize, PopKeep(right), rsize, k) v,
+        .remove => (v) left.case {
+          .none! => right.case {
+            .none! => .end!,
+            .some (_) rp => rp.keep
+          }
+          ,
+          .some (lk) lp => right.case {
+            .none! => lp.keep,
+            .some (rk) rp => if {
+                lk < rk => let (lv) left = lp.remove in FinishBranch(left, Nat.Max(0, lsize - 1), rp.keep, rsize, lk, lv)
+                else => let (rv) right = rp.remove in FinishBranch(lp.keep, lsize, right, Nat.Max(0, rsize - 1), rk, rv)
+              }
+          },
+        }
+      }
+}
