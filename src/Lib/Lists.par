@@ -10,6 +10,7 @@ import @core/Char
 import @core/Map
 import @core/Option
 import @core/String
+import @core/Number
 import @basic/Console
 
 export {
@@ -26,8 +27,12 @@ export {
   dec Unpack: [<a: share> List<a>, a] iterative choice { .get => (a) self, .drop* => List<a> } 
   dec Single: [<a: share> List<a>] Bool
   dec ForEach: [<s> s, <a> List<a>, box [a, s] s] s
+  dec MapBorrow: [<s> s, <a> List<a>, type r, box [a, s] (r) s] (List<r>) s
   dec Chars2D: [List<String>] List<((Int) Int) Char>
   dec MapSeconds: [<a, b> List<(a) b>, <c> box [b] c] List<(a) c>
+  dec Add: [<a> List<a>, a] List<a>
+  dec ToString: [<a: data> List<a>] String
+  dec Product: [<a: number> List<a>, a] a
 }
 
 
@@ -120,6 +125,18 @@ def Single = [<a: share> ls] ls is .item (_) tail and tail is .end!
 
 def ForEach = [<s> s, <a> ls, f] ls.begin.case {.end! => s, .item(x) rest => let s = f(x, s) in rest.loop}
 
+def MapBorrow = [<s> s, <a> ls, type r, f] do {
+  let rs = List.Builder(type r)
+  ls.begin.case {
+    .end! => { }, 
+    .item(x) rest => { 
+      let (r) s = f(x, s) 
+      rs.add(r)  
+      rest.loop
+    } 
+    } 
+  } in (rs.build) s
+  
 
 
 def Chars2D = [ls] ls->List.Enumerate->List.FlatMap(
@@ -128,3 +145,9 @@ def Chars2D = [ls] ls->List.Enumerate->List.FlatMap(
   ))
 
 def MapSeconds = [<a, b> ls, <c> f ] List.Map(ls, box [(k) v] (k) f(v))
+
+def Add = [<a> ls, a] .item(a) ls
+
+def ToString = [<a: data> ls] `[#{ List.Map(ls, box [a] `#{a}`)->String.Join(", ")} ]`
+
+def Product = [<a: number> ls, a] List.ForEach(a, ls, box [p, a] p * a)

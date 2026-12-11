@@ -1,0 +1,12 @@
+module Neighbors
+import @core/Int
+
+export {
+  type Neighbors = recursive either {
+    .end!,
+    .neighbor (Int, Int) self
+  }
+  dec Neighbors: [Int, Int] Neighbors
+}
+
+def Neighbors = [x, y]  .neighbor(x - 1, y).neighbor(x + 1, y).neighbor(x, y - 1).neighbor(x, y + 1).end!

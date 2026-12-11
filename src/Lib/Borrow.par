@@ -1,5 +1,5 @@
 module Borrow
 
 export {
-  type Borrow<a> = [a] a
+  type Borrow<s, r> = [s] (r) s
 }

@@ -18,18 +18,45 @@ import Lib/Queue
 import Lib/Pairs
 import Lib/Conv
 import Lib/Borrow
+import Lib/Neighbors
 
-
-def Solve: [List<String>] Borrow<Input.State> = [l, s] do {
+def Solve: [(Nat) List<String>] Borrow<Input.State, Nat> = [(n) l, s] do {
   let m = l->Lists.Chars2D
   let robots = m->List.Filter(box [(_) c] c == "@")->List.Map(box [(k) _] (k) 0)
+  let seen = robots->Map.FromList
   let q = robots->Queue.FromList
-  m->Map.FromList
-} in s
+  m->BoxMap.FromList
+  let res: List<Nat> = .end!
+ 
+  Queue.For(q, m.size).begin.case{
+    .end l => { if not l is .end! => { Debug.Log( "oops" ) } }
+    .next (((x) y) k, q) iter => {
+      k += 1
+      Neighbors(x, y).begin@ns.case {
+        .end! => {}
+        .neighbor(u, v) rest => {
+          if not m.get((u) v) is .some c or c == "#" => { rest.loop@ns }
+          seen.entry((u) v)[pk]
+          if pk is .some pk => {seen.put(pk) rest.loop@ns}
+          seen.put(k)
+          q.push(((u) v) k)
+          if c == "S" => { res->Lists.Add(k)  }
+          rest.loop@ns 
+        } 
+      }
+      iter(q).loop
+    }
+  }
+  s.print(`case [#{n}]`)
+  s.print(res->Lists.ToString)
+  res->List.Sum
+  s.print(`sum is #{res}`)
+} in (res) s
 
 def Run = Input.Run(10, box [s] do {
-  s.skipFull
+  // s.skipFull
   s.lines[ls] ls->Lists.SplitOn("")
-  
+  s->Lists.MapBorrow(ls->List.Enumerate, type Nat, box Solve)[rs]
+  s.print(`product is #{rs->Lists.Product(1)}`)
     
 } in s)
