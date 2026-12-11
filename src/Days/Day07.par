@@ -105,8 +105,7 @@ def FindAll: [SearchMap] BoxMap<String, (Int) Int> = [m] chan ret {
         .step iter => {
             ix += 1
             iter.next
-            next.pop[r]
-            if not r is .some (id) l => { 
+            if not next.pop is .some (next, id) l => { 
                 Debug.Log(`STOPPED after #{ix} iterations`)
                 readiness.size[sz]
                 Debug.Log(`unhandled deps: #{sz}`)

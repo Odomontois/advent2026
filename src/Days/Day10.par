@@ -1,0 +1,35 @@
+module Day10
+
+import @core/Nat
+import @core/Int
+import @core/String
+import @core/List
+import @core/Option
+import @core/Bool
+import @core/Char
+import @core/Map
+import @core/Debug
+import @core/BoxMap
+
+import Lib/Input
+import Lib/Lists
+import Lib/Options
+import Lib/Queue
+import Lib/Pairs
+import Lib/Conv
+import Lib/Borrow
+
+
+def Solve: [List<String>] Borrow<Input.State> = [l, s] do {
+  let m = l->Lists.Chars2D
+  let robots = m->List.Filter(box [(_) c] c == "@")->List.Map(box [(k) _] (k) 0)
+  let q = robots->Queue.FromList
+  m->Map.FromList
+} in s
+
+def Run = Input.Run(10, box [s] do {
+  s.skipFull
+  s.lines[ls] ls->Lists.SplitOn("")
+  
+    
+} in s)

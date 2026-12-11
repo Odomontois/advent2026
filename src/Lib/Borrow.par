@@ -1,0 +1,5 @@
+module Borrow
+
+export {
+  type Borrow<a> = [a] a
+}

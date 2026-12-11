@@ -50,13 +50,7 @@ def Alphabet = "|-F7LJ"
 def Solve: [List<String>] List<String> = [ls] do {
   let width = if { ls is .item(l) _  => String.Length(l), else => 0}
   let all = String.Chars(Alphabet)
-  let mm = ls->List.Enumerate->List.FlatMap(
-    box [(i) l] l->String.Chars->List.Enumerate->List.Map(box [(j) c]
-      let p : (Int) Int = (i) j in (p) if{
-        c == "." => {all},
-        else => *(c)
-      }
-  ))
+  let mm =  ls->Lists.Chars2D->Lists.MapSeconds( box[c] if{c == "." => all, else => *(c)})
   let q = mm
     ->List.FilterMap(box [(p) ls] if {Lists.Single(ls) => .some p, else => .none!})
     ->Queue.FromList
@@ -66,8 +60,7 @@ def Solve: [List<String>] List<String> = [ls] do {
   Nat.RepeatLazy(n).begin.case {
     .end! => {Debug.Log("Toooo Early")},
     .step iter => {
-      q.pop[item]
-      if item is .some (x) y => { 
+      if q.pop is .some (q, x) y => { 
         let dd = dirs
         mm.entry((x) y)[e]
         if not e is .some e => { Debug.Log("empty shit in queue")  mm.delete iter.next.loop}

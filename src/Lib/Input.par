@@ -33,6 +33,7 @@ export {
       .print(String) => self,
       .printAll(<a: data> List<a>) => self
       .lines => (List<String>) self,
+      .linesWith(<a> [List<String>] a) => (a) self
       .current => (Input) self,
       .skipFull => self,
       .stop* => (Bool) Console
@@ -95,6 +96,7 @@ ForInputP(n, skipFull, box [console, lines, inp, skipFull]
     else =>  sol(begin case {
         .current => (inp) loop,
         .lines => (lines) loop,
+        .linesWith(<a> f) => (f(lines)) loop,
         .printAll => [<a: data> all] do {console->Lists.PrintAll(all)} in loop
         .skipFull => let skipFull = .true! in loop
         .print => [str] do {console.print(str)} in loop,

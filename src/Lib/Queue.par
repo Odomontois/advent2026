@@ -2,16 +2,22 @@ module Queue
 
 import @core/Option
 import @core/List
+import @core/Nat
 
 export {
   type Queue<a> = iterative choice {
-    .pop => (Option<a>) self
+    .pop => Option<(self) a>
     .push(a) => self
     .remainder* => List<a>
   }
   
   dec FromList: [<a> List<a>] Queue<a>
   dec Empty: [type a] Queue<a>
+  //Iterate while queue is not empty or given amount of iterations is done
+  dec For: [<a> Queue<a>, Nat] recursive either {
+    .end List<a>
+    .next (a, Queue<a>) [Queue<a>] self
+  }
 }
 
 def Empty = [type a] let empty: List<a> = .end! in FromList(empty)
@@ -19,15 +25,21 @@ def Empty = [type a] let empty: List<a> = .end! in FromList(empty)
 def FromList = [<a> cur] 
   let next = List.Builder(type a) in
   begin case {
-    .pop => do {
-      if cur is .end! => {
-        let cur = next.build 
-        let next = List.Builder(type a)
+    .pop =>  cur.case {
+        .item(a) cur =>  .some (loop) a ,
+        .end! => next.build.case{
+          .end! => .none!,
+          .item(a) cur => let next = List.Builder(type a) in .some (loop) a
+        }
       }
-    } in cur.case{
-      .item(a) cur => (.some a) loop
-      .end! => let cur = .end! in (.none!) loop
-    }
     .push(a) => do {next.add(a)} in loop,
     .remainder* => List.Concat(*(cur, next.build)),
   }
+
+def For = [<a> q, n] Nat.RepeatLazy(n).begin.case{
+  .end! => .end q.remainder,
+  .step iter => q.pop.case{
+    .none! => .end .end!
+    .some (q) a => .next (a, q) [q]  iter.next.loop
+  }
+}

@@ -5,6 +5,8 @@ import @core/Bool
 import @core/Test
 import @core/Debug
 import @core/Nat
+import @core/Int
+import @core/Char
 import @core/Map
 import @core/Option
 import @core/String
@@ -23,6 +25,9 @@ export {
   dec PrintAll: [Console, <a: data> List<a>] Console
   dec Unpack: [<a: share> List<a>, a] iterative choice { .get => (a) self, .drop* => List<a> } 
   dec Single: [<a: share> List<a>] Bool
+  dec ForEach: [<s> s, <a> List<a>, box [a, s] s] s
+  dec Chars2D: [List<String>] List<((Int) Int) Char>
+  dec MapSeconds: [<a, b> List<(a) b>, <c> box [b] c] List<(a) c>
 }
 
 
@@ -112,3 +117,14 @@ def Unpack = [<a: share> ls, ba] begin case {
 }
 
 def Single = [<a: share> ls] ls is .item (_) tail and tail is .end!
+
+def ForEach = [<s> s, <a> ls, f] ls.begin.case {.end! => s, .item(x) rest => let s = f(x, s) in rest.loop}
+
+
+
+def Chars2D = [ls] ls->List.Enumerate->List.FlatMap(
+    box [(i) l] l->String.Chars->List.Enumerate->List.Map(box [(j) c]
+      let p : (Int) Int = (i) j in (p) c
+  ))
+
+def MapSeconds = [<a, b> ls, <c> f ] List.Map(ls, box [(k) v] (k) f(v))
