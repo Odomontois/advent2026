@@ -1,7 +1,11 @@
 module PQueue
 
 import @core/Nat
+import @core/Bool
 import @core/Option
+import @core/Test
+import @core/List
+import Lib/Options
 
 export {
   type PQueue<k, v> = recursive either {
@@ -14,15 +18,16 @@ export {
   dec Push: [<k: data, v> PQueue<k, v>, k, v] PQueue<k, v>
   dec Pop: [<k: data, v: share> PQueue<k, v>] Option<(k, v) PQueue<k, v>>
   dec Min: [<k: share, v> PQueue<k, v> ] (Option<k>) PQueue<k, v>
+
+  type Pop1<k, v> = choice {
+    .keep => PQueue<k, v>
+    .remove => (v) PQueue<k, v>
+  }
+  dec Pop1: [<k: data, v> PQueue<k, v>] Option<(k) Pop1<k, v>>
 }
 
 dec Push1: [<k: data, v> PQueue<k, v>, k, v] (k) PQueue<k, v>
 dec Swap1: [<k: data, v> PQueue<k, v>, k, v] (k, v) PQueue<k, v>
-type Pop1<k, v> = choice {
-  .keep => PQueue<k, v>
-  .remove => (v) PQueue<k, v>
-}
-dec Pop1: [<k: data, v: share> PQueue<k, v>] Option<(k) Pop1<k, v>>
 dec FinishBranch: [<k, v> PQueue<k, v>, Nat, PQueue<k, v>, Nat, k, v] PQueue<k, v>  
 
 def Empty = [type a, type b] .end!
@@ -67,7 +72,7 @@ def PopKeep = [<k: drop, v> opk : Option<(k) Pop1<k, v>>] opk.case {
 
 // dec FinishPop1Single = [<k: data, v> ]  
 
-def Pop1 = [<k: data, v: share> pq]  pq.begin.case {
+def Pop1 = [<k: data, v> pq]  pq.begin.case {
   .end! => .none!,
   .single (k) v => .some (k) case {
     .keep => .single (k) v,
@@ -87,10 +92,43 @@ def Pop1 = [<k: data, v: share> pq]  pq.begin.case {
           .some (lk) lp => right.case {
             .none! => lp.keep,
             .some (rk) rp => if {
-                lk < rk => let (lv) left = lp.remove in FinishBranch(left, Nat.Max(0, lsize - 1), rp.keep, rsize, lk, lv)
-                else => let (rv) right = rp.remove in FinishBranch(lp.keep, lsize, right, Nat.Max(0, rsize - 1), rk, rv)
+                lk < rk => let (lv) left = lp.remove in 
+                           FinishBranch(left, Nat.Max(0, lsize - 1), rp.keep, rsize, lk, lv)
+                else => let (rv) right = rp.remove in 
+                        FinishBranch(lp.keep, lsize, right, Nat.Max(0, rsize - 1), rk, rv)
               }
           },
         }
       }
 }
+
+
+def IsGood: [<k: data, v:share> PQueue<k, v>] Bool  = [<k: data, v: share> pq] pq.begin.case {
+  .end! => .true!,
+  .single _ => .true!,
+  .branch(l, ls, r, rs, k) _ => do {
+    let (lm) _ = Min(l)
+    let (rm) _ = Min(r)
+  } in ls <= rs and {not lm is .some lk or lk >= k} and {not rm is .some rk or rk >= k}
+}
+def TestQueue : [Test]! = [test] do {
+  let unsorted: List<(Nat) Nat> = *((1) 2, (7) 0, (2) 3, (2) 10, (3) 0, (1) 5, (2)1, (1) 4, (2) 8, )
+  let sorted = List.Sort(unsorted)
+  let q = Empty(type (Nat) Nat, type !)
+  q->List.ForEach(unsorted, box [q, i] Push(q, i, !))
+  test.check("heap is good stuctured", IsGood(q))
+  let res = List.Builder(type (Nat) Nat)
+  Nat.Repeat(List.Length(unsorted)).begin.case {
+    .end! => {}
+    .step iter => {
+      let p = q->Pop
+      if p is .some (i, !) q => { 
+        res.add(i)
+        iter.loop
+      }
+      test.check("heap is empty too early", .false!)
+    }
+  }
+  let res = res.build
+  test.check("result is sorted", res == sorted)
+} in !
