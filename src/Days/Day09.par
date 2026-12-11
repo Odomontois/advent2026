@@ -57,15 +57,14 @@ def Solve: [List<String>] List<String> = [ls] do {
   mm->Map.FromList
   mm.size[n]
   let dirs = Dir.All->List.Map(box [d] box (d) Dir.Get(Inverse, d))
-  Nat.RepeatLazy(n).begin.case {
-    .end! => {Debug.Log("Toooo Early")},
-    .step iter => {
-      if q.pop is .some (q, x) y => { 
+  Queue.For(q, n).begin.case {
+    .end l => { if not l is .end! => { Debug.Log("Toooo Early") }},
+    .next ((x) y, q) iter => {
         let dd = dirs
         mm.entry((x) y)[e]
-        if not e is .some e => { Debug.Log("empty shit in queue")  mm.delete iter.next.loop}
+        if not e is .some e => { Debug.Log("empty shit in queue")  mm.delete iter(q).loop}
         mm.put(e)
-        if not {e is .item(c) tail and tail is .end!} => {  Debug.Log(`extra shit in queue #{e}`)  iter.next.loop }
+        if not {e is .item(c) tail and tail is .end!} => {  Debug.Log(`extra shit in queue #{e}`)  iter(q).loop }
         dd.begin@neigh.case {
           .end! => {}
           .item ((s) si) rest => {
@@ -81,8 +80,7 @@ def Solve: [List<String>] List<String> = [ls] do {
             rest.loop@neigh
           }
         }
-        iter.next.loop
-      }
+        iter(q).loop     
     }
   }
 

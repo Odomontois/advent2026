@@ -88,7 +88,7 @@ def Deps: [Line] List<String> = [l] l.case {
     .line (p1, p2) _ => *(p1, p2)
 }
 
-def FindAll: [SearchMap] BoxMap<String, (Int) Int> = [m] chan ret {
+def FindAll: [SearchMap] BoxMap<String, (Int) Int> = [m] do {
     let elems = m.list
     let filterAt = box [id: String] box [i: Line] if {i is .at (x, y)! => .some (id, x) y, else => .none!}
     let res = elems->List.FlatMap(box [(id) l] l->List.FilterMap(filterAt(id)))
@@ -100,21 +100,23 @@ def FindAll: [SearchMap] BoxMap<String, (Int) Int> = [m] chan ret {
     let readiness = flat->List.Map(box [(id) i] ((id) i) {i->Deps->List.Length - 0})->Map.FromList
     let m = Map.FromList(elems)
     let ix = 0
-    Nat.RepeatLazy(total).begin.case {
-        .end! => { Debug.Log("ITERATION STOPPED!!!") ret <> res }
-        .step iter => {
-            ix += 1
-            iter.next
-            if not next.pop is .some (next, id) l => { 
+    Queue.For(next, total).begin.case {
+        .end l => { 
+          if { 
+            not l is .end! => { Debug.Log("ITERATION STOPPED!!!") } 
+            else => {
                 Debug.Log(`STOPPED after #{ix} iterations`)
                 readiness.size[sz]
-                Debug.Log(`unhandled deps: #{sz}`)
-                ret <> res 
+                Debug.Log(`unhandled deps: #{sz}`)        
             }
+          }
+        }
+        .next ((id) l, next) iter => {
+            ix += 1
             l.case {
                 .at (x, y)! => {
                     deps.entry(id)[ds].delete
-                    if not ds is .some ds => { iter.loop }
+                    if not ds is .some ds => { iter(next).loop }
                     ds.begin@dep.case {
                         .end! => {}
                         .item(dep) ds => {
@@ -137,16 +139,16 @@ def FindAll: [SearchMap] BoxMap<String, (Int) Int> = [m] chan ret {
                             ds.loop@dep 
                         }
                     }
-                    iter.loop
+                    iter(next).loop
                 }
                 .from (id1, dx, dy)! => {
-                    if not res.get(id1) is .some (x) y => { iter.loop }
+                    if not res.get(id1) is .some (x) y => { iter(next).loop }
                     x += dx
                     y += dy
                 }
                 .line (id1, id2, loc)! => {
-                    if not res.get(id1) is .some (x1) y1 => {iter.loop}
-                    if not res.get(id2) is .some (x2) y2 => {iter.loop}
+                    if not res.get(id1) is .some (x1) y1 => {iter(next).loop}
+                    if not res.get(id2) is .some (x2) y2 => {iter(next).loop}
                     loc.case {
                         .between! => {
                             let x = {x1 + x2} / 2
@@ -161,10 +163,10 @@ def FindAll: [SearchMap] BoxMap<String, (Int) Int> = [m] chan ret {
             }
             res.put(id, (x) y)
             next.push((id) .at (x, y)!)
-            iter.loop       
+            iter(next).loop       
         }
     }
-}
+} in res
 
 def Run = Input.Run(7, box [s] do {
   s.current[c]
